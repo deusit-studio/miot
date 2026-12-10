@@ -1,0 +1,79 @@
+
+import type { MiotResult, DeviceList, HomeDeviceList, UnionOrder } from '../types';
+import { miotPost, miotPostPage } from '../request';
+
+// ---------------------------------------------------------------------------
+// 设备列表
+// ---------------------------------------------------------------------------
+
+/* 设备列表（新版 /v2/home/device_list_page 优先，失败回退老版 /home/device_list */
+export async function getDevice(params: Record<string, unknown> = {}, options: { all?: boolean, cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<DeviceList>> {
+    try {
+        return await miotPostPage<DeviceList>('/v2/home/device_list_page', {
+            getHuamiDevices: true,
+            getVirtualModel: true,
+            get_cariot_device: true,
+            get_miwear_device: true,
+            get_phone_device: true,
+            get_split_device: true,
+            get_third_device: true,
+            support_smart_home: true,
+            ...params,
+        }, { all:true, cache: true, startKey: 'start_did', itemsKey: 'list', cursorKey: 'next_start_did', ...options });
+    } catch (e) {
+        // 回退老接口（无分页，一次返回全部）
+        return await miotPost<DeviceList>('/home/device_list', {
+            getHuamiDevices: true,
+            getVirtualModel: true,
+            get_cariot_device: true,
+            get_miwear_device: true,
+            get_phone_device: true,
+            get_split_device: true,
+            get_third_device: true,
+            support_smart_home: true,
+            ...params
+        }, options);
+    }
+}
+
+/* 家庭设备列表 */
+export async function getHomeDevice(params: { home_id?: number|string, home_owner?: number|string, limit?: number|string } & Record<string, unknown> = {}, options: { all?: boolean, cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<HomeDeviceList>> {
+    return await miotPostPage<HomeDeviceList>('/v2/home/home_device_list', {
+        limit: 200,
+        get_cariot_device: true,
+        get_split_device: true,
+        get_third_device: true,
+        support_smart_home: true,
+        ...params,
+    }, { all: true, cache: true, startKey: 'start_did', itemsKey: 'device_info', cursorKey: 'max_did', ...options });
+}
+
+/* 网关子设备列表 */
+export async function getSubDevice(params: { dids:(number|string)[], uid?: number|string } & Record<string, unknown> = { dids: [] }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<DeviceList>> {
+    return await miotPost<DeviceList>('/v2/home/sub_device_list', params, { cache: true, ...options });
+}
+
+/* 本地局域网设备列表 */
+export async function getLocalDevice(params = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<DeviceList>> {
+    return await miotPost<DeviceList>('/v2/home/local_device_list', params, { cache: true, ...options });
+}
+
+export async function getUnionOrder(params: { home_id: (number|string)[], owner_uid: number|string } = { home_id: [], owner_uid: '' }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<UnionOrder>> {
+    return await miotPost<UnionOrder>('/v2/home/get_union_order', {
+        platform: "android",
+        source: "",
+        get_cate_order: true,
+        get_default_camera_switch: true,
+        get_freq_camera_order: true,
+        get_freq_camera_order_v2: true,
+        get_front_order: true,
+        get_front_order_v2: true,
+        get_large_card_order: true,
+        get_module_order: true,
+        get_room_order: true,
+        get_room_order_v2: true,
+        security_camera_order: true,
+        ...params,
+    }, { cache: true, ...options });
+}
+
