@@ -12,15 +12,14 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0   # 需要取到上一个 commit 比对版本号
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://npm.pkg.github.com
-          cache: npm
 
       - name: Install dependencies
         run: npm install
