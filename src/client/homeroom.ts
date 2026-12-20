@@ -11,7 +11,7 @@
  *   /family/quit                         → 退出 / 解散家庭
  */
 
-import type { MiotResult, HomeList, DevRoomPage, RoomInfo, HomeUpdateResult, AddHomeParams, UpdateHomeParams, AddRoomParams, UpdateRoomParams, InviteMemberParams, RemoveMemberParams, TransferDevicesParams } from '../types';
+import type { MiotResult, HomeList, DevRoomPage, RoomInfo, AddHomeParams, CtrHomeParams, CtrResult, AddRoomParams, CtrRoomParams, InviteMemberParams, RemoveMemberParams, TransferDevicesParams } from '../types';
 import { miotPost, miotPostPage } from '../request';
 import { getMiotClient } from '../core';
 
@@ -26,13 +26,13 @@ import { getMiotClient } from '../core';
  * 异常捕获时自动降级到老接口 `/homeroom/gethome`（老接口无分页，一次性返回全部）
  *
  * @param {Object} [params] - 业务参数
- * - {boolean} [params.fg=false] - foreground 前台标记（默认 false）
+ * - {boolean} [params.fetch_cariot=true] - 是否拉取车机数据（默认 true）
  * - {boolean} [params.fetch_share=true] - 是否拉取共享家庭（默认 true）
  * - {boolean} [params.fetch_share_dev=true] - 是否拉取共享家庭设备（默认 true）
+ * - {boolean} [params.fg=false] - foreground 前台标记（默认 false）
  * - {number} [params.limit=300] - 返回设备总数上限（默认 300）
- * - {number} [params.app_ver=12] - 协议版本（默认 12）
- * - {boolean} [params.fetch_cariot=true] - 是否拉取车机数据（默认 true）
  * - {number} [params.plat_form=0] - 平台标识，0=手机/Android（默认 0）
+ * - {number} [params.app_ver=12] - 协议版本（默认 12）
  * @param {Object} [options] - 控制选项
  * - {boolean} [options.all=true] - 是否返回所有设备（默认 true）
  * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
@@ -42,13 +42,13 @@ export async function getHome(params: { limit?: number } & Record<string, unknow
     try {
         const { all = true } = options ?? {};
         const home = await miotPost<HomeList>('/v2/homeroom/gethome_merged', {
-            fg: false,
+            fetch_cariot: true,
             fetch_share: true,
             fetch_share_dev: true,
+            fg: false,
             limit: 300,
-            app_ver: 12,
-            fetch_cariot: true,
             plat_form: 0,
+            app_ver: 12,
             ...params,
         }, { cache: true, ...options });
 
@@ -97,7 +97,7 @@ export async function getHome(params: { limit?: number } & Record<string, unknow
  * 可配合【家庭列表】接口返回的max_id获取
  *
  * @param {Object} [params] - 业务参数
- * - {string} [params.start_id] - 开始设备列表ID（空从零开始）
+ * - {string} [params.start_id] - 开始设备列表 ID（空从零开始）
  * - {number} [params.limit=300] - 返回设备总数上限（默认 300）
  * @param {Object} [options] - 控制选项
  * - {boolean} [options.all=true] - 是否返回所有设备（默认 true）
@@ -141,45 +141,90 @@ export async function getDevRoomPage(params: { start_id?: string | number, limit
  *
  * 端点：`/homeroom/addhome`
  *
- * @param {Object} params - 业务参数
- * - {string} params.name - 家庭名称
- * - {string} [params.bssid] - 家庭网络 bssid
- * - {string} [params.background] - 家庭背景图 URL
- * - {string} [params.icon] - 家庭图标
- * - {string} [params.city_id] - 城市 id
- * - {string} [params.address] - 家庭地址
- * - {number} [params.latitude] - 纬度
- * - {number} [params.longitude] - 经度
- * - {string[]} [params.roomid] - 初始房间 id 列表
- * - {string[]} [params.room_names] - 初始房间名（客厅/卧室…）
- * @returns `Promise<MiotResult<number>>` - 家庭ID
+ * @returns `Promise<MiotResult<number>>` - 家庭 ID
  */
 export async function addHome(params: AddHomeParams): Promise<MiotResult<number>> {
-    return miotPost('/homeroom/addhome', { ...params });
+    return miotPost('/homeroom/addhome', {
+        bssid: "",
+        background: "sky_daylight",
+        icon: "",
+        city_id: "0",
+        address: "",
+        latitude: 0,
+        longitude: 0,
+        ...params
+    });
 }
 
 /**
- * 编辑家庭，改名 / 图标 / 智能场景背景 / 坐标等
+ * 编辑删除家庭，改名 / 图标 / 智能场景背景 / 坐标等
  *
- * 端点：`/homeroom/ctrhome`，type="set"
- * data：id / type("set") / home_owner / app_ver(11)，
- *   name? / icon? / smart_room_background? / smart_scene_background? / latitude? / longitude? / city_id? / address?
+ * 端点：`/homeroom/ctrhome`
+ * 通过type参数区分不同操作类型
  *
- * @param {Object} params - 请求参数
- * - {number} params.id - 家庭 id = home.id
- * - {string} [params.name] - 新家庭名
- * - {string} [params.icon] - 家庭图标
- * - {string} [params.smart_room_background] - 智能场景背景
- * - {string} [params.smart_scene_background] - 场景背景
- * - {number} [params.latitude] - 纬度
- * - {number} [params.longitude] - 经度
- * - {string} [params.city_id] - 城市 id
- * - {string} [params.address] - 家庭地址
- * @returns `Promise<MiotResult<HomeUpdateResult>>`
+ * @returns `Promise<MiotResult<CtrResult>>`
  */
-export async function updateHome(params: UpdateHomeParams): Promise<MiotResult<HomeUpdateResult>> {
+export async function ctrHome(params: CtrHomeParams): Promise<MiotResult<CtrResult>> {
     return miotPost('/homeroom/ctrhome', {
         type: 'set',
+        home_owner: getMiotClient().userId,
+        city_id: "0",
+        address: "",
+        latitude: 0,
+        longitude: 0,
+        app_ver: 11,
+        ...params,
+    });
+}
+
+// ---------------------------------------------------------------------------
+// 房间 CRUD
+// ---------------------------------------------------------------------------
+
+/**
+ * 创建房间
+ *
+ * 端点：`/homeroom/addroom`
+ * data：type("addroom") / name / home_owner / parent_id（顶层房间填 homeId）、
+ *   background（房间背景图）、did?（初始放入房间的设备 did 数组）
+ *
+ * @param {Object} params - 请求参数
+ * - {string} params.name - 房间名
+ * - {number | string} params.parent_id - 所属家庭 ID
+ * - {string} [params.home_owner] - 家庭所有者 ID（默认登录 ID）
+ * - {sky_daylight|sky_sunset|plant_green|shadow_yellow|shadow_coffee} [params.background] - 房间背景图
+ * - {string[]} [params.did] - 初始放入房间的设备 did
+ * @returns `Promise<MiotResult<number>>` - 房间 ID
+ */
+export async function addRoom(params: AddRoomParams): Promise<unknown> {
+    return miotPost('/homeroom/addroom', {
+        type: 'addroom',
+        home_owner: getMiotClient().userId,
+        background: 'sky_daylight',
+        ...params,
+    });
+}
+
+
+/**
+ * 编辑删除房间，改名 / 图标 / 智能场景背景 / 坐标等
+ *
+ * 端点：`/homeroom/ctrroom`
+ * 通过type参数区分不同操作类型
+ *
+ * @param {Object} params - 请求参数
+ * - {number} params.id - 房间 ID = home.id
+ * - {set|delete} [params.type=set] - 操作类型（set:编辑房间,delete:删除房间。默认set编辑）
+ * - {string} [params.home_owner] - 房间所有者 ID（默认登录 ID）
+ * - {string} [params.name] - 新房间名
+ * - {sky_daylight|sky_sunset|plant_green|shadow_yellow|shadow_coffee} [params.background=sky_daylight] - 房间背景图（type=generalize时传入）
+ * - {number} [params.app_ver=11] - 协议版本（默认 11）
+ * @returns `Promise<MiotResult<CtrResult>>`
+ */
+export async function ctrRoom(params: CtrRoomParams): Promise<MiotResult<CtrResult>> {
+    return miotPost('/homeroom/ctrroom', {
+        type: 'set',
+        id: 'set',
         home_owner: getMiotClient().userId,
         app_ver: 11,
         ...params,
@@ -202,30 +247,6 @@ export async function quitHome(homeId: string | number): Promise<unknown> {
 // 房间 CRUD
 // ---------------------------------------------------------------------------
 
-/**
- * 新增房间
- *
- * 端点：`/homeroom/addroom`
- * data：type("addroom") / name / home_owner / parent_id（顶层房间填 homeId）、
- *   background（房间背景图）、did?（初始放入房间的设备 did 数组）
- *
- * @param params - 请求参数
- * - {string} params.name - 房间名
- * - {number} params.homeId - 所属家庭 id（顶层房间 parent_id = homeId）
- * - {string} [params.background] - 房间背景图 URL
- * - {string[]} [params.dids] - 初始放入房间的设备 did
- * @returns unknown
- */
-export async function addRoom(params: AddRoomParams): Promise<unknown> {
-    return miotPost('/homeroom/addroom', {
-        type: 'addroom',
-        name: params.name,
-        home_owner: getMiotClient().userId,
-        parent_id: params.homeId,
-        background: params.background,
-        did: params.dids,
-    });
-}
 
 /**
  * 编辑房间 改名 / 图标 / 背景 / 移入移出设备

@@ -17,16 +17,18 @@ export async function getHomeEnvData(params: { home_id: number | string, owner_i
 
 /**
  * 家庭综合数据 ?
- * 家庭综合数据 设备数/在线数/环境聚合
+ * 家庭综合数据 各模块（env/light/curtain/camera/energy）全屋 + 房间数据聚合，
+ * 同时返回场景（scenes_status）与模块卡片状态（modules_status）
  *
  * 端点：/smh/get_home_data_new
- * data：home_id=家庭 id, owner_id?=家庭 owner, modules?=模块数组（如 light, 默认 ['env', 'light', 'curtain', 'camera']
+ * data：home_id=家庭 id, owner_id?=家庭 owner, modules?=模块数组（默认 ['env', 'light', 'curtain', 'camera']）,
+ *       version?=协议版本（如 "11.9"，决定服务端返回结构）
  *
  * @param params - 请求参数
  * @returns MiotResult<HomeDataNew>
  */
-export async function getHomeDataNew(params: { home_id: number | string, owner_id?: number | string, modules?: ('env' | 'light' | 'curtain' | 'camera')[] } & Record<string, unknown>, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<HomeDataAggregation>> {
-    return await miotPost<HomeDataNew>('/smh/get_home_data_new', { modules: ['env', 'light', 'curtain', 'camera'], ...params }, { cache: true, ...options });
+export async function getHomeDataNew(params: { home_id: number | string, owner_id?: number | string, modules?: ('env' | 'light' | 'curtain' | 'camera' | 'energy')[], version?: string } & Record<string, unknown>, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<HomeDataNew>> {
+    return await miotPost<HomeDataNew>('/smh/get_home_data_new', { modules: ['env', 'light', 'curtain', 'camera'], version: '11.9', ...params }, { cache: true, ...options });
 }
 
 /**

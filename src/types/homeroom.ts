@@ -52,18 +52,27 @@ export interface DevRoomPage {
   max_id: string;
 }
 
+/** 家庭信息 */
 export interface Home {
+  /** 家庭 ID */
   id: number;
+  /** 家庭名 */
   name: string;
+  /** 房间列表 */
   rooms: Room[];
-  /** 家庭坐标（/homeroom/gethome 的 latitude/longitude，用于按「离当前设备最近」排序默认家庭） */
+  /** 纬度 */
   latitude?: number;
+  /** 经度 */
   longitude?: number;
 }
 
+/** 房间信息 */
 export interface Room {
+  /** 房间 ID */
   id: number;
+  /** 房间名 */
   name: string;
+  /** 房间设备 */
   dids: string[];
 }
 
@@ -71,65 +80,118 @@ export interface Room {
 // homeroom 接口请求参数
 // ---------------------------------------------------------------------------
 
+/**
+ * 家庭 / 房间背景主题（服务端固定枚举，addHome/addRoom/ctrHome/ctrRoom 的 background、icon 等字段共用）
+ * - sky_daylight   晴空蓝
+ * - sky_sunset     落日金
+ * - plant_green    森野绿
+ * - shadow_yellow  暖影黄
+ * - shadow_coffee  奶咖棕
+ */
+export type RoomBackground = 'sky_daylight' | 'sky_sunset' | 'plant_green' | 'shadow_yellow' | 'shadow_coffee';
+
+/** 背景主题中文名（UI 展示用） */
+export const ROOM_BACKGROUND_LABELS: Record<RoomBackground, string> = {
+    sky_daylight: '晴空蓝',
+    sky_sunset: '落日金',
+    plant_green: '森野绿',
+    shadow_yellow: '暖影黄',
+    shadow_coffee: '奶咖棕',
+};
+
 /** 创建家庭参数 */
 export interface AddHomeParams {
+  /** 家庭名 */
   name: string;
+  /** BSSID（家庭网络定位来源，客户端常传空串） */
   bssid?: string;
-  background?: string;
-  icon?: string;
+  /** 家庭背景图 */
+  background?: RoomBackground;
+  /** 家庭背景图 */
+  icon?: RoomBackground;
+  /** 城市 id（未定位时传 "0"） */
   city_id?: string;
+  /** 家庭详细地址 */
   address?: string;
+  /** 纬度 */
   latitude?: number;
+  /** 经度 */
   longitude?: number;
-  /** 预设房间 id（string 数组） */
+  /** 初始（预设）房间 ID，string 数组 */
   roomid?: string[];
-  /** 预设房间名（默认 客厅/卧室…） */
+  /** 初始（预设）房间名，默认 客厅/卧室… */
   room_names?: string[];
 }
 
-/** 编辑家庭参数（ctrhome type=set） */
-export interface UpdateHomeParams {
+/** 编辑家庭参数 */
+export interface CtrHomeParams {
+  /** 家庭 ID */
   id: number;
+  /** 操作类型：set 编辑家庭 | delete 删除家庭 | generalize 批量设置房间背景 */
+  type?: 'set' | 'delete' | 'generalize';
+  /** 房间所属会员 ID */
+  home_owner?: number,
+  /** 家庭名 */
   name?: string;
-  icon?: string;
-  smart_room_background?: string;
-  smart_scene_background?: string;
-  latitude?: number;
-  longitude?: number;
+  /** 家庭背景图 */
+  icon?: RoomBackground;
+  /** 全屋背景图 */
+  smart_room_background?: RoomBackground;
+  /** 场景背景图 */
+  smart_scene_background?: RoomBackground;
+  /** 城市 id（未定位时传 "0"） */
   city_id?: string;
+  /** 家庭详细地址 */
   address?: string;
+  /** 纬度 */
+  latitude?: number;
+  /** 经度 */
+  longitude?: number;
+  /** 协议版本（默认 11） @default 11 */
+  app_ver?: number,
 }
 
-/** 编辑家庭返回（cctrhome type=set） */
-export interface HomeUpdateResult {
+/** Ctr操作返回 */
+export interface CtrResult {
   /** 受影响项数 */
   affect: number;
   /** 本次移入的设备 did */
-  add: string[];
-  /** 本次移出的设备 did */
-  delete: string[];
-}
-
-/** 新增房间参数 */
-export interface AddRoomParams {
-  name: string;
-  /** 所属家庭 id（顶层 parent_id = homeId） */
-  homeId: number;
-  background?: string;
-  /** 初始放入房间的设备 did */
-  dids?: string[];
-}
-
-
-/** 编辑房间参数（ctrroom type=set） */
-export interface UpdateRoomParams {
-  id: number;
-  name?: string;
-  icon?: string;
-  background?: string;
-  /** 移入设备 did */
   add?: string[];
-  /** 移出设备 did */
+  /** 本次移出的设备 did */
+  delete?: string[];
+}
+
+/** 添加房间参数 */
+export interface AddRoomParams {
+  type?: 'addroom';
+  /** 房间名 */
+  name: string;
+  /** 房间所属会员 ID */
+  home_owner?: number,
+  /** 所属家庭 ID（顶层 parent_id = homeId） */
+  parent_id: number | string;
+  /** 房间背景图 sky_daylight | sky_sunset | plant_green | shadow_yellow | shadow_coffee */
+  background?: RoomBackground;
+  /** 初始放入房间的设备 did */
+  did?: string[];
+}
+
+/** 编辑房间参数 */
+export interface CtrRoomParams {
+  id: number | string;
+  /** 操作类型：set 编辑房间 | delete 删除房间 */
+  type?: 'set' | 'delete';
+  /** 新房间名 */
+  name?: string;
+  /** 房间所属会员 ID */
+  home_owner?: number,
+  /** 房间背景图 sky_daylight | sky_sunset | plant_green | shadow_yellow | shadow_coffee */
+  background?: RoomBackground;
+  /** 协议版本 @default 11 */
+  app_ver?: number,
+  /** 移入的设备 ID */
+  add?: string[];
+  /** 移出的设备 ID */
   delete?: string[];
 }
 

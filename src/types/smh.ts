@@ -69,9 +69,73 @@ export interface ModuleDevicesData {
   [key: string]: unknown;
 }
 
+/** 场景状态项（scenes_status[]：scene_switch_status 总开关下的各场景模块） */
+export interface SceneStatusItem {
+    /** 场景模块 key，如 security_scene / light_scene / curtain_scene / env_scene / energy_scene / network_scene */
+    module: string;
+    /** 该场景开关状态 */
+    switch: boolean;
+    /** 排序 */
+    order: number;
+}
+
+/** 模块状态项（modules_status[]：各模块卡片开关/显隐） */
+export interface ModuleStatusItem {
+    /** 模块 key，如 env / light / curtain / camera / energy */
+    module: string;
+    /** 模块开关状态 */
+    status: boolean;
+    /** 模块卡片是否展示 */
+    show: boolean;
+    /** 车机是否选中 */
+    cariot_select: boolean;
+    /** 能否选择车机 */
+    can_select_cariot: boolean;
+    /** 卡片缩放 */
+    card_size: number;
+}
+
+/** 模块数据载荷（modules[].data：模块维度数据，如 env 的 home_data/room_data） */
+export interface ModuleDataPayload {
+    /** 全屋维度数据（结构随模块而定，env 为环境聚合） */
+    home_data: unknown;
+    /** 房间维度数据 */
+    room_data: unknown[];
+}
+
+/** 模块项（modules[]：模块列表 + 各自数据 + 开关状态） */
+export interface ModuleItem {
+    /** 模块 key */
+    name: string;
+    /** 排序 */
+    order: number;
+    /** 模块数据（home_data + room_data，结构随模块类型） */
+    data: ModuleDataPayload;
+    /** 模块开关状态 */
+    status: boolean;
+    /** 卡片缩放 */
+    card_size: number;
+}
+
 /** 家庭综合数据（get_home_data_new 返回，格式由服务端约定） */
 export interface HomeDataNew {
-  [key: string]: unknown;
+    /** 场景总开关 */
+    scene_switch_status: boolean;
+    /** 各场景模块开关状态 */
+    scenes_status: SceneStatusItem[];
+    /** 各模块卡片状态 */
+    modules_status: ModuleStatusItem[];
+    /** 场景附加数据（展示顺序 / 光照手动场景等，空对象兜底） */
+    scenes: {
+        /** 场景展示顺序 */
+        display_order: Record<string, unknown>;
+        /** 光照手动场景 */
+        lighting_manual_scenes: Record<string, unknown>;
+        [key: string]: unknown;
+    };
+    /** 各模块数据列表（name / order / data.status） */
+    modules: ModuleItem[];
+    [key: string]: unknown;
 }
 
 /** 设备活动数据（get_act_data 返回：开关次数/能耗等） */
