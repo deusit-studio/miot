@@ -1,9 +1,7 @@
-import type { EnvInfo, CityEnvInfo } from './smh';
-
 export interface HomeList {
   has_more: boolean;
   homelist: HomeInfo[];
-  max_id?: string;
+  max_id: string;
 }
 
 export interface HomeInfo {
@@ -30,10 +28,6 @@ export interface HomeInfo {
   status: number;
   temp_dids: unknown | null;
   uid: number;
-  /** /smh/get_home_env_data：全屋环境（house tab，data.home_data.env_info） */
-  env_info?: EnvInfo;
-  /** /smh/get_home_env_data：城市天气（data.home_data.city_env_info） */
-  city_env_info?: CityEnvInfo;
 }
 
 export interface RoomInfo {
@@ -46,8 +40,16 @@ export interface RoomInfo {
   name: string;
   parentid: string;
   shareflag: number;
-  /** /smh/get_home_env_data：该房间环境（room_data 中 room_id 匹配项，EnvInfo） */
-  env_info?: EnvInfo;
+}
+
+export interface DevRoomPage {
+  has_more: boolean;
+  info: Array<{
+    id: number;
+    dids: string[] | null;
+    roomlist: {id: number, dids: string[]}[]
+  }>;
+  max_id: string;
 }
 
 export interface Home {
@@ -79,8 +81,8 @@ export interface AddHomeParams {
   address?: string;
   latitude?: number;
   longitude?: number;
-  /** 预设房间 id */
-  roomid?: number[];
+  /** 预设房间 id（string 数组） */
+  roomid?: string[];
   /** 预设房间名（默认 客厅/卧室…） */
   room_names?: string[];
 }
@@ -98,6 +100,16 @@ export interface UpdateHomeParams {
   address?: string;
 }
 
+/** 编辑家庭返回（cctrhome type=set） */
+export interface HomeUpdateResult {
+  /** 受影响项数 */
+  affect: number;
+  /** 本次移入的设备 did */
+  add: string[];
+  /** 本次移出的设备 did */
+  delete: string[];
+}
+
 /** 新增房间参数 */
 export interface AddRoomParams {
   name: string;
@@ -107,6 +119,7 @@ export interface AddRoomParams {
   /** 初始放入房间的设备 did */
   dids?: string[];
 }
+
 
 /** 编辑房间参数（ctrroom type=set） */
 export interface UpdateRoomParams {

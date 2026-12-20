@@ -160,16 +160,18 @@ export async function getWifiHeatmap(params: { did: string } & Record<string, un
 }
 
 /**
- * 离线设备列表 ？
- * 家庭离线设备列表
+ * 离线设备列表
+ * 首页「长期离线设备」卡片的数据源
  *
  * 端点：/smh/get_offline_device_list
- * data：home_id=家庭 id
+ * data：owner_uid(家庭 owner uid = home.uid)、home_id(家庭 id)
  *
  * @param params - 请求参数
+ * - {number|string} params.owner_uid - 家庭 owner uid = home.uid
+ * - {number|string} params.home_id - 家庭 id = home.id
  * @returns MiotResult<OfflineDeviceList>
  */
-export async function getOfflineDeviceList(params: { home_id: number | string } & Record<string, unknown>, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<OfflineDeviceList>> {
+export async function getOfflineDeviceList(params: { owner_uid: number | string, home_id: number | string } & Record<string, unknown>, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<OfflineDeviceList>> {
     return await miotPost<OfflineDeviceList>('/smh/get_offline_device_list', params, { cache: true, ...options });
 }
 

@@ -235,9 +235,11 @@ async function tauriRequest<T>(
     }
 
     // Tauri 侧 reqwest 会自动跟随重定向（无 CORS 概念，安全）
+    const start = Date.now();
     const fetchFn = getTauriFetch();
     if (!fetchFn) throw new Error('Tauri fetch 未注入，请通过 createMiotClient({ tauriFetch }) 提供');
     const res = await fetchFn(url, init);
+    const responseTime = Date.now();
     let content: any;
     if (responseType === 'arraybuffer') content = await res.arrayBuffer();
     else if (responseType === 'blob') content = await res.blob();
@@ -267,6 +269,9 @@ async function tauriRequest<T>(
         finalUrl: (res as any).url || url,   // Tauri 下 res.url 即最终地址
         content,
         raw: res,
+        requestStartTime: start,
+        responseTime,
+        elapsedMs: responseTime - start,
     };
 }
 
@@ -301,6 +306,7 @@ async function browserRequest<T>(
     let currentData: any = data;
     let finalUrl = url;
     let lastRaw: any = null;
+    const start = Date.now(); // 请求发起时间
 
     // 手动跟随重定向：每一步都走同源代理
     for (let i = 0; i <= MAX_REDIRECTS; i++) {
@@ -323,6 +329,7 @@ async function browserRequest<T>(
             responseType: responseType as any,
             validateStatus: () => true,
         });
+        const responseTime = Date.now(); // 响应到达时刻（与 tauriRequest 语义一致）
         lastRaw = res;
 
         const respHeaders: Record<string, string> = {};
@@ -360,10 +367,14 @@ async function browserRequest<T>(
             finalUrl,
             content: parseContent(res.data) as T,
             raw: res,
+            requestStartTime: start,
+            responseTime,
+            elapsedMs: responseTime - start,
         };
     }
 
     // 超过最大重定向
+    const responseTime = Date.now();
     return {
         code: 310,
         status: 'Too Many Redirects',
@@ -372,6 +383,9 @@ async function browserRequest<T>(
         finalUrl,
         content: null as any,
         raw: lastRaw,
+        requestStartTime: start,
+        responseTime,
+        elapsedMs: responseTime - start,
     };
 }
 
@@ -602,7 +616,12 @@ export async function miotPost<T = any>(path: string, data?: unknown, options?: 
     return Http.request<MiotResult<T>>(signed.url, { method: 'POST', data: signed.body, responseType: 'text', headers: signed.headers, cookie: signed.cookie, signal: options?.signal, cache: options?.cache, cacheTime: options?.cacheTime, cacheKey}).then(async (resp) => {
         const content = await parseMiotContent<MiotResult<T>>(resp.content, signed.ctx);
         const json = content as { code?: number; message?: string, result?: unknown };
-        if (json.code !== undefined && json.code !== 0) throw new Error(json.message || `请求 ${path} 失败 (code ${json.code})`);
+        if (json.code !== undefined && json.code !== 0) {
+            const err = new Error(json.message || `请求 ${path} 失败 (code ${json.code})`) as Error & { content?: unknown; resp?: unknown };
+            err.content = content; // 解析后的完整返回（code / message / result）
+            err.resp = resp;     // 原始响应（加密文本 + 状态码等）
+            throw err;
+        }
         resp.content = content;
         return content as MiotResult<T>;
     });

@@ -46,6 +46,12 @@ export interface HttpResponse<T = any> {
     finalUrl: string;
     content: T;
     raw: Response | AxiosResponse;
+    /** 请求发起时间（毫秒时间戳） */
+    requestStartTime: number;
+    /** 响应返回时间（毫秒时间戳） */
+    responseTime: number;
+    /** 请求总耗时（毫秒） */
+    elapsedMs: number;
 }
 
 export interface MiotResult<T = unknown> {
