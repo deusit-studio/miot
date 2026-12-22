@@ -604,7 +604,7 @@ export async function signMiotRequest(path: string, data: unknown, enc: MiotEncM
 }
 
 /**
- * miot path 模式请求：签名 + 加密 默认 RC4，enc: 'aes' 走 AES-256-GCM + 解密，返回 content 业务码非 0 抛错 。缓存/去重针对解密后的明文
+ * miot path 模式请求：签名 + 加密 默认 AES，enc: 'aes' 走 AES-256-GCM + 解密，返回 content 业务码非 0 抛错 。缓存/去重针对解密后的明文
  *
  * @param path - 请求参数
  * @returns MiotResult<T>

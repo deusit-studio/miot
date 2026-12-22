@@ -55,7 +55,7 @@ export interface HttpResponse<T = any> {
 }
 
 export interface MiotResult<T = unknown> {
-  code?: number;
-  message?: string;
-  result?: T;
+  code: number;
+  message: string;
+  result: T;
 }

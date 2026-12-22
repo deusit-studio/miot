@@ -8,14 +8,13 @@
  *   /homeroom/addhome / ctrhome           → 家庭增改
  *   /homeroom/addroom / ctrroom           → 房间增改
  *   /homeroom/batchdelroom / getroom      → 房间批量删除 / 房间查询
- *   /homeroom/bind_device_to_room         → 设备绑定到房间 / 家庭
+ *   /homeroom/bind_device_to_room         → 设备绑定到家庭 / 房间
  *   /homeroom/batch_device_to_room        → 设备批量移动
  *   /homeroom/transfer_devices_to_others  → 设备转移给他人
  *   /v2/homeroom/member_*                 → 成员管理（含 qr / wechat 子路径）
- *   /family/quit                          → 退出 / 解散家庭
  */
 
-import type { MiotResult, HomeList, DevRoomPage, RoomInfo, AddHomeParams, CtrHomeParams, CtrResult, AddRoomParams, CtrRoomParams, InviteMemberParams, RemoveMemberParams, TransferDevicesParams } from '../types';
+import type { MiotResult, HomeList, DevRoomPage, RoomInfo, AddHomeParams, CtrHomeParams, CtrResult, AddRoomParams, CtrRoomParams, TransferDevicesParams, TransferResult, MemberListResult, InviteHistoryResult, QrStateResult, InviteResult } from '../types';
 import { miotPost, miotPostPage } from '../request';
 import { getMiotClient } from '../core';
 
@@ -161,7 +160,7 @@ export async function addhome(params: AddHomeParams): Promise<MiotResult<number>
 }
 
 /**
- * 控制家庭（编辑删除），改名 / 图标 / 智能场景背景 / 坐标等
+ * 控制家庭（编辑 / 删除），改名 / 图标 / 智能场景背景 / 坐标等
  *
  * 端点：`/homeroom/ctrhome`
  * 通过type参数区分不同操作类型
@@ -192,7 +191,7 @@ export async function ctrhome(params: CtrHomeParams): Promise<MiotResult<CtrResu
  *
  * @returns `Promise<MiotResult<number>>` - 房间 ID
  */
-export async function addroom(params: AddRoomParams): Promise<unknown> {
+export async function addroom(params: AddRoomParams): Promise<MiotResult<number>> {
     return miotPost('/homeroom/addroom', {
         type: 'addroom',
         home_owner: getMiotClient().userId,
@@ -203,13 +202,15 @@ export async function addroom(params: AddRoomParams): Promise<unknown> {
 
 /**
  * 获取房间
- * 返回账号下所有房间 + 每房间设备 dids
+ * 返回账号下所有房间 + 每房间设备 DID 数组
  *
  * 端点：`/homeroom/getroom`
  *
- * @param {Object} params - 业务参数
+ * @param {Object} [params] - 业务参数
  * - {boolean} [params.getVirtualModel=true] - 是否返回虚拟设备/场景模型
  * - {boolean} [params.getHuamiDevices=true] - 是否含华米穿戴设备
+ * @param {Object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
  * @returns `Promise<MiotResult<RoomInfo[]>>`
  */
 export async function getroom(params: { getVirtualModel?: boolean, getHuamiDevices?: boolean } = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<RoomInfo[]>> {
@@ -221,10 +222,11 @@ export async function getroom(params: { getVirtualModel?: boolean, getHuamiDevic
 }
 
 /**
- * 控制房间（编辑删除）
+ * 控制房间（编辑 / 删除）
  *
  * 端点：`/homeroom/ctrroom`
- * 通过type参数区分不同操作类型
+ * 通过 TYPE 参数区分不同操作类型
+ * 传入 ADD 可以设置设置所在房间
  *
  * @returns `Promise<MiotResult<CtrResult>>`
  */
@@ -244,10 +246,10 @@ export async function ctrroom(params: CtrRoomParams): Promise<MiotResult<CtrResu
  *
  * @param {Object} params - 业务参数
  * - {number[]} params.ids - 要删除的房间 ID 数组
- * - {number} [params.home_owner] - 家庭所属会员ID
- * @returns `Promise<MiotResult<DevRoomPage>>`
+ * - {number} [params.home_owner] - 家庭所属会员 ID
+ * @returns `Promise<MiotResult<CtrResult>>`
  */
-export async function batchdelroom(params: { ids: number[], home_owner?: number }): Promise<unknown> {
+export async function batchdelroom(params: { ids: number[], home_owner?: number }): Promise<MiotResult<CtrResult>> {
     return miotPost('/homeroom/batchdelroom', {
         home_owner: getMiotClient().userId,
         ...params
@@ -258,66 +260,52 @@ export async function batchdelroom(params: { ids: number[], home_owner?: number 
 // 设备 ↔ 房间
 // ---------------------------------------------------------------------------
 
-
 /**
- * 解散家庭（退出家庭）
- *
- * 端点：`/family/quit`
- *
- * @param homeId - 家庭 id（home.id）
- * @returns unknown
- */
-export async function quitHome(homeId: number): Promise<unknown> {
-    return miotPost('/family/quit', { family_id: homeId });
-}
-
-/**
- * 单设备绑定到房间 / 家庭
+ * 单设备绑定到家庭 / 房间
  *
  * 端点：`/homeroom/bind_device_to_room`
- * data：id（目标房间 id = room.id）、did（设备 did）、home_owner（家庭 owner uid）
  *
- * @param roomOrHomeId - 目标房间 / 家庭 id
- * @param did - 设备 did
- * @returns unknown
+ * @param {Object} params - 业务参数
+ * - {number} params.id - 目标家庭 / 房间 ID
+ * - {string} params.did - 设备 DID
+ * - {number} [params.home_owner] - 家庭房间所属会员 ID
+ * @returns `Promise<MiotResult<string>>`（成功时为 空串）
  */
-export async function bindDeviceToRoom(roomOrHomeId: number, did: string): Promise<unknown> {
-    return miotPost('/homeroom/bind_device_to_room', { id: roomOrHomeId, did, home_owner: getMiotClient().userId });
+export async function bindDeviceToRoom(params: { id: number, did: string, home_owner?: number }): Promise<MiotResult<string>> {
+    return miotPost('/homeroom/bind_device_to_room', {
+        home_owner: getMiotClient().userId,
+        ...params
+    });
 }
 
 /**
- * 批量移动设备到房间 / 家庭
+ * 批量移动设备到家庭 / 房间
  *
  * 端点：`/homeroom/batch_device_to_room`
- * data：id（目标房间 id）、home_owner（家庭 owner uid）、dids（要移动的设备 did 数组）
  *
- * @param roomOrHomeId - 目标房间 / 家庭 id
- * @param dids - 要移动的设备 did 列表
- * @returns unknown
+ * @param {Object} params - 业务参数
+ * - {number} params.id - 目标家庭 / 房间 ID
+ * - {string[]} params.dids - 设备 DID 数组
+ * - {number} [params.home_owner] - 家庭房间所属会员 ID
+ * @returns `Promise<MiotResult<string>>`（成功时为 "ok"）
  */
-export async function batchMoveDevicesToRoom(roomOrHomeId: number, dids: string[]): Promise<unknown> {
-    return miotPost('/homeroom/batch_device_to_room', { id: roomOrHomeId, home_owner: getMiotClient().userId, dids });
+
+export async function batchDevicesToRoom(params: { id: number, dids: string[], home_owner?: number }): Promise<MiotResult<string>> {
+    return miotPost('/homeroom/batch_device_to_room', {
+        home_owner: getMiotClient().userId,
+        ...params
+    });
 }
 
 /**
  * 设备转移给他人
  *
  * 端点：`/homeroom/transfer_devices_to_others`
- * data：from_owner（你的 userId）、from_home_id（源家庭 id）、
- *   to_owner（接收方 userId）、to_home_id（接收家庭 id）、to_room_id（接收房间 id）、
- *   dids（要转移的设备 did 数组）
  *
- * @param params - 请求参数
- * - {string|number} params.from_owner - 你的 userId
- * - {number} params.from_home_id - 源家庭 id
- * - {string|number} params.to_owner - 接收方 userId
- * - {number} params.to_home_id - 接收家庭 id
- * - {number} params.to_room_id - 接收房间 id
- * - {string[]} params.dids - 要转移的设备 did
- * @returns unknown
+ * @returns `Promise<MiotResult<TransferResult>>`
  */
-export async function transferDevicesToOthers(params: TransferDevicesParams): Promise<unknown> {
-    return miotPost('/homeroom/transfer_devices_to_others', { ...params });
+export async function transferDevicesToOthers(params: TransferDevicesParams): Promise<MiotResult<TransferResult>> {
+    return miotPost('/homeroom/transfer_devices_to_others', params);
 }
 
 // ---------------------------------------------------------------------------
@@ -328,37 +316,79 @@ export async function transferDevicesToOthers(params: TransferDevicesParams): Pr
  * 成员列表
  *
  * 端点：`/v2/homeroom/member_list`
- * data：home_id（家庭 id）、home_owner（家庭 owner uid）
  * 返回家庭成员列表（userId / 昵称 / 头像 / 权限）
  *
- * @param homeId - 家庭 id（home.id）
- * @returns unknown
+ * @param {Object} params - 业务参数
+ * - {number} [params.home_id] - 家庭 ID
+ * - {number} [params.home_owner] - 家庭房间所属会员 ID
+ * @returns `Promise<MiotResult<MemberListResult>>`
  */
-export async function listMembers(homeId?: number): Promise<unknown> {
-    return miotPost('/v2/homeroom/member_list', homeId != null ? { home_id: homeId, home_owner: getMiotClient().userId } : {});
+export async function memberList(params: { home_id?: number, home_owner?: number } = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<MemberListResult>> {
+    return miotPost('/v2/homeroom/member_list', {
+        home_owner: getMiotClient().userId,
+        ...params
+    }, { cache: true, ...options });
+}
+
+/**
+ * 修改成员权限
+ *
+ * 端点：`/v2/homeroom/alter_member_permit`
+ *
+ * @param {Object} params - 业务参数
+ * - {number} params.home_id - 家庭 ID
+ * - {number} params.member_uid - 改权限的成员 ID
+ * - {number} [params.home_owner] - 家庭拥有者 ID
+ * - {number} [params.permit_level=2] - 目标权限 （2=成员 | 9=管理员）
+ * @returns `Promise<MiotResult<boolean>>` - （成功时为 true）
+ */
+export async function alterMemberPermit(params: { home_id: number, member_uid: number, home_owner?: number, permit_level?: number }): Promise<MiotResult<boolean>> {
+    return miotPost('/v2/homeroom/alter_member_permit', {
+        home_owner: getMiotClient().userId,
+        permit_level: 2,
+        ...params
+    });
+}
+
+/**
+ * 移除成员
+ *
+ * 端点：`/v2/homeroom/member_remove`
+ *
+ * @param {Object} params - 业务参数
+ * - {number} params.home_id - 家庭 ID
+ * - {number[]} params.share_target - 移除成员 ID 数组
+ * - {number} [params.home_owner] - 家庭拥有者 ID
+ * - {boolean} [params.del_member=true] - 目标权限 （true=移除成员 | false=踢出成员但保留邀请）
+ * @returns `Promise<MiotResult<object>>` - （成功时为 {}）
+ */
+export async function memberRemove(params: { home_id: number, share_target: number[], home_owner?: number, del_member?: boolean }): Promise<MiotResult<object>> {
+    return miotPost('/v2/homeroom/member_remove', {
+        home_owner: getMiotClient().userId,
+        del_member: true,
+        ...params
+    });
 }
 
 /**
  * 邀请成员
  *
  * 端点：`/v2/homeroom/member_invite`
- * data：share_target（受邀人 userId）、home_id（家庭 id）、
- *   owner_uid（家庭 owner uid）、permit_level（权限：16=主成员/读写，9=受限）、note（邀请备注）
  *
- * @param params - 请求参数
- * - {string|number} params.share_target - 受邀人 userId
- * - {number} params.home_id - 家庭 id
- * - {number} params.permit_level - 权限等级（16=主成员，9=受限）
- * - {string} [params.note] - 邀请备注
- * @returns unknown
+ * @param {Object} params - 业务参数
+ * - {number} params.share_target - 受邀用户 ID
+ * - {number} params.home_id - 家庭 ID
+ * - {number} [params.owner_uid] - 家庭拥有者 ID
+ * - {number} [params.permit_level=2] - 权限（2=成员 | 9=管理员）
+ * - {string} [params.note=""] - 邀请备注
+ * @returns `Promise<MiotResult<object>>` - {}
  */
-export async function inviteMember(params: InviteMemberParams): Promise<unknown> {
+export async function memberInvite(params: { share_target: number, home_id: number, owner_uid?: number, permit_level?: number, note?: string }): Promise<MiotResult<object>> {
     return miotPost('/v2/homeroom/member_invite', {
-        share_target: params.share_target,
-        home_id: params.home_id,
         owner_uid: getMiotClient().userId,
-        permit_level: params.permit_level,
-        note: params.note,
+        permit_level: 2,
+        note: "",
+        ...params
     });
 }
 
@@ -366,143 +396,147 @@ export async function inviteMember(params: InviteMemberParams): Promise<unknown>
  * 批量邀请成员
  *
  * 端点：`/v2/homeroom/member_invite_batch`
- * data：home_id（家庭 id）、owner_uid（家庭 owner uid）、
- *   share_target（受邀人 userId 数组）、permit_level（权限等级）、note
  *
- * @param data - 请求参数（home_id / owner_uid / share_target[] / permit_level / note）
- * @returns unknown
+ * @param {Object} params - 业务参数
+ * - {number[]} params.share_target - 受邀用户 ID 数组
+ * - {number} params.home_id - 家庭 ID
+ * - {number} [params.owner_uid] - 家庭拥有者 ID
+ * - {number} [params.permit_level=2] - 权限（2=成员 | 9=管理员）
+ * - {string} [params.note=""] - 邀请备注
+ * @returns `Promise<MiotResult<object>>` - {}
  */
-export async function inviteMembersBatch(data: unknown): Promise<unknown> {
-    return miotPost('/v2/homeroom/member_invite_batch', data);
-}
-
-/**
- * 邀请历史 发出 + 收到
- *
- * 端点：`/v2/homeroom/invite_history`
- * data：fetch_sended(true, 我发出的邀请)、fetch_received(true, 我收到的邀请)
- *
- * @returns unknown
- */
-export async function inviteHistory(): Promise<unknown> {
-    return miotPost('/v2/homeroom/invite_history', { fetch_sended: true, fetch_received: true });
-}
-
-/**
- * 移除成员
- *
- * 端点：`/v2/homeroom/member_remove`
- * data：home_owner（家庭 owner uid）、home_id（家庭 id）、
- *   share_target（移除的成员 userId 数组）、del_member（true=移除成员 / false=踢出成员但保留邀请）
- *
- * @param params - 请求参数
- * - {(string|number)[]} params.share_target - 移除的成员 userId 数组
- * - {number} params.home_id - 家庭 id
- * - {boolean} [params.del_member] - true=移除成员；false=踢出但保留邀请
- * @returns unknown
- */
-export async function removeMember(params: RemoveMemberParams): Promise<unknown> {
-    return miotPost('/v2/homeroom/member_remove', {
-        home_owner: getMiotClient().userId,
-        share_target: params.share_target,
-        home_id: params.home_id,
-        del_member: params.del_member ?? false,
+export async function MemberInviteBatch(params: { share_target: number[], home_id: number, owner_uid?: number, permit_level?: number, note?: string }): Promise<MiotResult<object>> {
+    return miotPost('/v2/homeroom/member_invite_batch', {
+        owner_uid: getMiotClient().userId,
+        permit_level: 2,
+        note: "",
+        ...params
     });
 }
 
 /**
- * 响应邀请（接受 / 拒绝）
+ * 邀请历史（发出 / 收到）
+ *
+ * 端点：`/v2/homeroom/invite_history`
+ *
+ * @param {Object} params - 业务参数
+ * - {boolean} [params.fetch_sended=true] - 我发出的邀请
+ * - {boolean} [params.fetch_received=true] - 我收到的邀请
+ * @returns `Promise<MiotResult<InviteHistoryResult>>`
+ */
+export async function inviteHistory(params: { fetch_sended?: boolean, fetch_received?: boolean }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<InviteHistoryResult>> {
+    return miotPost('/v2/homeroom/invite_history', {
+        fetch_sended: true,
+        fetch_received: true,
+        ...params
+    }, { cache: true, ...options });
+}
+
+/**
+ * 邀请响应（接受 / 拒绝）
  *
  * 端点：`/v2/homeroom/member_response`
- * data：按接口约定传邀请响应字段（share_target / home_id / owner_uid / permit_level / note）
  *
- * @param data - 请求参数
- * @returns unknown
+ * @param {Object} params - 业务参数
+ * - {number} params.home_owner - 邀请人 ID
+ * - {number} params.home_id - 家庭 ID
+ * - {number} [params.status=1] - 状态（1=接受 | 2=拒绝）
+ * @returns `Promise<MiotResult<object>>` - {}
  */
-export async function respondInvite(data: unknown): Promise<unknown> {
-    return miotPost('/v2/homeroom/member_response', data);
+export async function memberResponse(params: { home_owner: number, home_id: number, status?:  number }): Promise<MiotResult<object>> {
+    return miotPost('/v2/homeroom/member_response', {
+        status: 1,
+        ...params
+    });
 }
 
 /**
- * 修改成员权限
- *
- * 端点：`/v2/homeroom/alter_member_permit`
- * data：share_target（改权限的成员 userId）、home_id（家庭 id）、
- *   owner_uid（家庭 owner uid）、permit_level（新权限等级）
- *
- * @param data - 请求参数
- * @returns unknown
- */
-export async function alterMemberPermit(data: unknown): Promise<unknown> {
-    return miotPost('/v2/homeroom/alter_member_permit', data);
-}
-
-/**
- * 二维码邀请 POST
- * qr 邀请需带 qr_token
+ * 二维码邀请
  *
  * 端点：`/v2/homeroom/qr/member_invite`
+ * 二维码10分钟内有效;分享只能被接受1次;请确保双方"米家-设置-地区"一直（也就是账号区域一直）
+ * 返回的share_key,可拼接二维码地址：https://home.mi.com/views/home_share/index.html?shareKey={shareKey}  米家扫码加入。或使用接口 memberResponse 接口加入
  *
- * @param data - 请求参数
- * @returns unknown
+ *
+ * @param {Object} params - 业务参数
+ * - {number} params.home_id - 家庭 ID
+ * - {number} [params.owner_id] - 邀请人 ID
+ * - {number} [params.permit_level=2] - 权限 （2=成员 | 9=管理员）
+ * - {string} [params.note] - 备注
+ * @returns `Promise<MiotResult<{share_key:string}>>`
+ * - {string} share_key - 二维码 KEY（供后续响应使用）
  */
-export async function qrMemberInvite(data: unknown): Promise<unknown> {
-    return miotPost('/v2/homeroom/qr/member_invite', data);
+export async function qrMemberInvite(params: { home_id: number, owner_id?: number, permit_level?: number, note?: string }): Promise<MiotResult<{share_key:string}>> {
+    return miotPost('/v2/homeroom/qr/member_invite', {
+        owner_id: getMiotClient().userId,
+        permit_level: 2,
+        note: "",
+        ...params
+    });
 }
 
 /**
- * 二维码邀请响应 POST ，配 qr 查二维码状态
+ * 二维码状态
+ *
+ * 端点：`/v2/homeroom/qr/state`
+ * 二维码10分钟内有效;分享只能被接受1次;请确保双方"米家-设置-地区"一直（也就是账号区域一直）
+ *
+ * @param {Object} params - 业务参数
+ * - {number} params.share_key - 二维码 KEY
+ * @returns `Promise<MiotResult<QrStateResult>>`
+ */
+export async function qrState(params: { share_key: string }): Promise<MiotResult<QrStateResult>> {
+    return miotPost('/v2/homeroom/qr/state', {
+        owner_id: getMiotClient().userId,
+        permit_level: 2,
+        note: "",
+        ...params
+    });
+}
+
+/**
+ * 二维码邀请响应
  *
  * 端点：`/v2/homeroom/qr/member_response`
  *
- * @param data - 请求参数
- * @returns unknown
+ * @param {Object} params - 业务参数
+ * - {number} params.share_key - 二维码 KEY
+ * @returns `Promise<MiotResult<InviteResult>>`
  */
-export async function qrMemberResponse(data: unknown): Promise<unknown> {
-    return miotPost('/v2/homeroom/qr/member_response', data);
+export async function qrMemberResponse(params: { share_key: string }): Promise<MiotResult<InviteResult>> {
+    return miotPost('/v2/homeroom/qr/member_response', params);
 }
 
 /**
- * 微信邀请 POST
+ * 微信邀请
  *
  * 端点：`/v2/homeroom/wechat/member_invite`
  * data 同 member_invite
  *
- * @param data - 请求参数
- * @returns unknown
+ * @param {Object} params - 业务参数
+ * - {number} params.home_id - 家庭 ID
+ * - {number} [params.owner_uid] - 邀请人 ID
+ * - {number} [params.permit_level=2] - 权限 （2=成员 | 9=管理员）
+ * - {string} [params.note] - 备注
+ * @returns `Promise<MiotResult<{share_key:string}>>`
+ * - {string} share_key - 二维码 KEY（供后续响应使用）
  */
-export async function wechatMemberInvite(data: unknown): Promise<unknown> {
-    return miotPost('/v2/homeroom/wechat/member_invite', data);
-}
-
-/**
- * 微信邀请响应 POST
- *
- * 端点：`/v2/homeroom/wechat/member_response`
- * data 同 member_response
- *
- * @param data - 请求参数
- * @returns unknown
- */
-export async function wechatMemberResponse(data: unknown): Promise<unknown> {
-    return miotPost('/v2/homeroom/wechat/member_response', data);
-}
-
-/**
- * 全房间背景 POST ，type="generalize"：
- *
- * 端点：/homeroom/ctrhome
- * data：id=家庭 id, allRoomBackground=全房间背景图 URL, app_ver=11, home_owner=owner uid
- *
- * @param homeId - 请求参数
- * @returns unknown
- */
-export async function generalizeRoomBackground(homeId: number, allRoomBackground: string): Promise<unknown> {
-    return miotPost('/homeroom/ctrhome', {
-        id: homeId,
-        type: 'generalize',
-        allRoomBackground,
-        app_ver: 11,
-        home_owner: getMiotClient().userId,
+export async function wechatMemberInvite(params: { home_id: number, owner_uid?: number, permit_level?: number, note?: string }): Promise<MiotResult<{share_key:string}>> {
+    return miotPost('/v2/homeroom/wechat/member_invite', {
+        owner_uid: getMiotClient().userId,
+        permit_level: 2,
+        note: "",
+        ...params
     });
+}
+
+/**
+ * 微信邀请响应
+ *
+ * @param {Object} params - 业务参数
+ * - {number} params.share_key - 二维码 KEY
+ * @returns `Promise<MiotResult<InviteResult>>`
+ */
+export async function wechatMemberResponse(params: { share_key: string }): Promise<MiotResult<InviteResult>> {
+    return miotPost('/v2/homeroom/wechat/member_response', params);
 }

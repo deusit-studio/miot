@@ -224,6 +224,7 @@ export interface AddRoomParams {
 
 /** 编辑房间参数 */
 export interface CtrRoomParams {
+  /** 房间 ID */
   id: number | string;
   /** 操作类型：set=编辑房间 | delete=删除房间 */
   type?: 'set' | 'delete';
@@ -233,6 +234,8 @@ export interface CtrRoomParams {
   home_owner?: number,
   /** 房间背景图 （同创建家庭） */
   background?: RoomBackground;
+  /** 房间图标 */
+  icon?: "";
   /** 协议版本 @default 11 */
   app_ver?: number,
   /** 移入的设备 ID 数组 */
@@ -241,30 +244,115 @@ export interface CtrRoomParams {
   delete?: string[];
 }
 
-/** 邀请成员参数 */
-export interface InviteMemberParams {
-  /** 目标用户 id */
-  share_target: string | number;
-  home_id: number;
-  /** 权限等级 */
-  permit_level: number;
-  note?: string;
-}
-
-/** 移除成员参数 */
-export interface RemoveMemberParams {
-  /** 待移除用户 id 数组 */
-  share_target: (string | number)[];
-  home_id: number;
-  del_member?: boolean;
-}
-
 /** 设备转移给他人参数 */
 export interface TransferDevicesParams {
   from_owner: string | number;
   from_home_id: number;
   to_owner: string | number;
   to_home_id: number;
-  to_room_id: number;
+  to_room_id?: number;
   dids: string[];
+}
+
+/** 设备转移结果 */
+export interface TransferResult {
+  /** 设备转移结果数组 */
+  bind_detail: {
+    /** 转移结果码（0=成功 | 1=未转移） */
+    code: number;
+    /** 设备 did */
+    did: string;
+    /** 结果说明（如 not transfer） */
+    message: string;
+  }[];
+}
+
+/** 家庭成员列表 */
+export interface MemberListResult {
+  /** 家庭成员列表 */
+  list: {
+    /** 家庭成员 ID */
+    uid: number;
+    /** 邀请人 ID */
+    inviter: number;
+    /** 邀请人时间 */
+    invite_nick: string;
+    /** 邀请时间戳 */
+    invite_time: number;
+    /** 权限 App 已标记为 @Deprecated （2=成员 | 9=管理员 | 10=家庭创建者/拥有者） */
+    permit_level: number;
+    /** 权限 （2=成员 | 9=管理员 | 10=家庭创建者/拥有者） */
+    permit_new: number;
+    /** 状态 （-1=邀请已过期 | 0=待接受 | 1=已接受） */
+    status:1
+    /** 备注 */
+    note: string;
+  };
+  /** 成员用户详情 */
+  userdetail: {
+    /** 用户ID */
+    uid: number;
+    /** 用户昵称 */
+    nick_name: string;
+    /** 用户头像 */
+    icon: string;
+  }[];
+}
+
+/** 移除成员参数 */
+export interface InviteHistoryResult {
+  /** 发出的邀请数组 */
+  sended: InviteInfo[];
+  /** 收到的邀请数组 */
+  received: InviteInfo[];
+}
+
+/** 邀请详细 */
+export interface InviteInfo {
+  /** 家庭所有者 ID */
+  owner_uid: number;
+  /** 受邀人 ID */
+  share_to_uid: number;
+  /** 家庭 ID */
+  home_id: number;
+  /** 消息 ID */
+  message_id: number;
+  /** 状态 （-1=邀请已过期 | 0=待接受 | 1=已接受） */
+  status: number;
+  /** 更新时间戳 */
+  update_time: number;
+  /** 过期时间戳 */
+  expire_time?: number;
+}
+
+/** 邀请二维码状态 */
+export interface QrStateResult {
+  /** 状态 （-1=邀请已过期 | 0=待接受 | 1=已接受） */
+  status: number;
+  /** 家庭 ID */
+  home_id: number;
+  /** 家庭名 */
+  home_name: string;
+  /** 邀请人 ID */
+  sender_id: number;
+  /** 邀请人昵称 */
+  sender_name: string;
+  /** 邀请人头像 */
+  sender_icon: string;
+  /** 权限 （2=成员 | 9=管理员） */
+  permit_level: number;
+  /** 创建时间戳 */
+  expire_time?: number;
+}
+
+/** 邀请结果 */
+export interface InviteResult {
+  /** 状态 （0=成功） */
+  status: number;
+  /** 家庭 ID */
+  home_id: number;
+  /** 家庭名 */
+  home_name: string;
+  /** 邀请人 ID */
+  owner_id: number;
 }
