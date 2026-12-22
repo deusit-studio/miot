@@ -1,5 +1,5 @@
 /**
- * Mi Home 场景操作 —— 列表 / 执行 / CRUD。
+ * 场景列表 / 执行 / CRUD。
  *
  * 全部走米家 AppSceneService 网关（RC4 加密协议，经 request.ts 的 miotPost POST 到 api.io.mi.com/app）：
  *   GetManualSceneList → 手动场景列表（对应米家 App「场景」页）

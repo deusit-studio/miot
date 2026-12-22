@@ -1,4 +1,21 @@
 
+/**
+ * 设备列表
+ *
+ * 端点
+ *   /v2/home/device_list_page             → 设备列表（含分页游标）
+ *   /homeroom/gethome                     → 家庭列表（老接口降级，无分页）
+ *   /v2/homeroom/get_dev_room_page        → 家庭列表翻页
+ *   /homeroom/addhome / ctrhome           → 家庭增改
+ *   /homeroom/addroom / ctrroom           → 房间增改
+ *   /homeroom/batchdelroom / getroom      → 房间批量删除 / 房间查询
+ *   /homeroom/bind_device_to_room         → 设备绑定到房间 / 家庭
+ *   /homeroom/batch_device_to_room        → 设备批量移动
+ *   /homeroom/transfer_devices_to_others  → 设备转移给他人
+ *   /v2/homeroom/member_*                 → 成员管理（含 qr / wechat 子路径）
+ *   /family/quit                          → 退出 / 解散家庭
+ */
+
 import type { MiotResult, DeviceList, HomeDeviceList, UnionOrder } from '../types';
 import { miotPost, miotPostPage } from '../request';
 

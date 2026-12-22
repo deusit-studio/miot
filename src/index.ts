@@ -16,6 +16,7 @@ export {
     isTauri,
 } from './core';
 export type {
+    AuthApi,
     UserApi,
     DeviceApi,
     HomeroomApi,

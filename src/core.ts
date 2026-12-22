@@ -1,13 +1,13 @@
 /**
  * miot 服务核心 —— 自包含的 MiotClient + 全局单例。
  *
- * 对外暴露两级子 API（user / homeroom / family / home / smh / device / scene /
+ * 对外暴露两级子 API（auth / user / homeroom / family / home / smh / device / scene /
  * notification / message / camera / share / bluetoothmesh / voicectrl / group /
  * thirdcloud / product），以及 serverUrl/sid 等派生信息。
  */
 import { resolveServer, URL_ACCOUNT, UA_APP, SDK_VERSION } from './constant';
 import type { MiCredential, MiotConfig } from './types';
-import { refreshServiceToken } from './client/auth';
+import * as authApi from './client/auth';
 import * as userApi from './client/user';
 import * as homeApi from './client/home';
 import * as homeroomApi from './client/homeroom';
@@ -33,6 +33,7 @@ export const isTauri = isBrowser && ('__TAURI_INTERNALS__' in window || '__TAURI
 // ---------------------------------------------------------------------------
 // 两级子 API 类型
 // ---------------------------------------------------------------------------
+export type AuthApi = typeof import('./client/auth');
 export type UserApi = typeof import('./client/user');
 export type HomeroomApi = typeof import('./client/homeroom');
 export type FamilyApi = typeof import('./client/family');
@@ -63,6 +64,7 @@ export class MiotClient {
     credential: MiCredential = {};
 
     /** 两级子 API */
+    readonly auth: AuthApi;
     readonly user: UserApi;
     readonly home: HomeApi;
     readonly smh: SmhApi;
@@ -86,6 +88,7 @@ export class MiotClient {
         this.newDomain = config.newDomain ?? true;
         this.useViteProxy = config.useViteProxy ?? false;
 
+        this.auth = authApi;
         this.user = userApi;
 
         this.homeroom = homeroomApi;
@@ -117,7 +120,7 @@ export class MiotClient {
             if (!this.credential.passToken || !this.credential.userId) {
                 throw new Error('切换接口版本需要更换 serviceToken，但缺少 passToken/userId，请先重新登录');
             }
-            await refreshServiceToken(target.sid);
+            await authApi.refreshServiceToken(target.sid);
         }
         this.newDomain = value;
     }
@@ -129,7 +132,7 @@ export class MiotClient {
             if (!this.credential.passToken || !this.credential.userId) {
                 throw new Error(`切换区域到 ${machineCode} 需要更换 serviceToken，但缺少 passToken/userId，请先重新登录`);
             }
-            await refreshServiceToken(target.sid);
+            await authApi.refreshServiceToken(target.sid);
         }
         this.machineCode = machineCode;
     }

@@ -616,6 +616,7 @@ export async function miotPost<T = any>(path: string, data?: unknown, options?: 
     return Http.request<MiotResult<T>>(signed.url, { method: 'POST', data: signed.body, responseType: 'text', headers: signed.headers, cookie: signed.cookie, signal: options?.signal, cache: options?.cache, cacheTime: options?.cacheTime, cacheKey}).then(async (resp) => {
         const content = await parseMiotContent<MiotResult<T>>(resp.content, signed.ctx);
         const json = content as { code?: number; message?: string, result?: unknown };
+        /* 如果是{code:3,message:"auth error"}  需要刷新serviceToken */
         if (json.code !== undefined && json.code !== 0) {
             const err = new Error(json.message || `请求 ${path} 失败 (code ${json.code})`) as Error & { content?: unknown; resp?: unknown };
             err.content = content; // 解析后的完整返回（code / message / result）

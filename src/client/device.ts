@@ -1,5 +1,5 @@
 /**
- * Mi Home 设备操作 —— 设备列表 + 属性控制。
+ * 设备列表 / 属性控制
  *
  * 端点（path 模式，经 RC4 加密协议 POST 到 api.io.mi.com/app）：
  *   /home/device_list   → 获取设备列表（身份/元数据 + spec_type）

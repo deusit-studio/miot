@@ -258,13 +258,18 @@ async function performOtpVerification(notificationUrl: string): Promise<MiCreden
 }
 
 /**
- * sid 换取 ServiceToken
+ * 刷新令牌凭证
+ * 通过 SID 换取 ServiceToken
  *
- * @param sid - 请求参数
+ * 端点：`/homeroom/getroom`
+ *
+ * @param {Object} [params] - 业务参数
+ * - {string} [params.sid=mijia] - 要获取的家庭 ID
  * @returns void
  */
 export async function refreshServiceToken(sid?: string): Promise<void> {
     const targetSid = sid ?? getMiotClient().sid;
+    console.log(targetSid)
     const slResp = await get(`${URL_ACCOUNT}/pass/serviceLogin`, {sid: targetSid, _json: true});
     const slJson = slResp.content as Record<string, unknown>;
     if (slJson.location) {
