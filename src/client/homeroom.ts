@@ -28,7 +28,7 @@ import { getMiotClient } from '../core';
  * 端点：`/v2/homeroom/gethome_merged`
  * 异常捕获时自动降级到老接口 `/homeroom/gethome`（老接口无分页，一次性返回全部）
  *
- * @param {Object} [params] - 业务参数
+ * @param {object} [params] - 业务参数
  * - {boolean} [params.fetch_cariot=true] - 是否拉取车机数据（默认 true）
  * - {boolean} [params.fetch_share=true] - 是否拉取共享家庭（默认 true）
  * - {boolean} [params.fetch_share_dev=true] - 是否拉取共享家庭设备（默认 true）
@@ -36,7 +36,7 @@ import { getMiotClient } from '../core';
  * - {number} [params.limit=300] - 返回设备总数上限（默认 300）
  * - {number} [params.plat_form=0] - 平台标识，0=手机/Android（默认 0）
  * - {number} [params.app_ver=12] - 协议版本（默认 12）
- * @param {Object} [options] - 控制选项
+ * @param {object} [options] - 控制选项
  * - {boolean} [options.all=true] - 是否返回所有设备（默认 true）
  * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
  * @returns `Promise<MiotResult<HomeList>>`
@@ -99,10 +99,10 @@ export async function getHome(params: { limit?: number } & Record<string, unknow
  * 端点：`/v2/homeroom/get_dev_room_page`
  * 可配合【家庭列表】接口返回的 max_id 获取
  *
- * @param {Object} [params] - 业务参数
+ * @param {object} [params] - 业务参数
  * - {string} [params.start_id] - 开始设备列表 ID（空从零开始）
  * - {number} [params.limit=300] - 返回设备总数上限（默认 300）
- * @param {Object} [options] - 控制选项
+ * @param {object} [options] - 控制选项
  * - {boolean} [options.all=true] - 是否返回所有设备（默认 true）
  * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
  * @returns `Promise<MiotResult<DevRoomPage>>`
@@ -202,14 +202,14 @@ export async function addroom(params: AddRoomParams): Promise<MiotResult<number>
 
 /**
  * 获取房间
- * 返回账号下所有房间 + 每房间设备 DID 数组
  *
  * 端点：`/homeroom/getroom`
+ * 返回账号下所有房间 + 每房间设备 DID 数组
  *
- * @param {Object} [params] - 业务参数
+ * @param {object} [params] - 业务参数
  * - {boolean} [params.getVirtualModel=true] - 是否返回虚拟设备/场景模型
  * - {boolean} [params.getHuamiDevices=true] - 是否含华米穿戴设备
- * @param {Object} [options] - 控制选项
+ * @param {object} [options] - 控制选项
  * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
  * @returns `Promise<MiotResult<RoomInfo[]>>`
  */
@@ -242,9 +242,9 @@ export async function ctrroom(params: CtrRoomParams): Promise<MiotResult<CtrResu
 /**
  * 批量删除房间
  *
- * 端点：`homeroom/batchdelroom`
+ * 端点：`/homeroom/batchdelroom`
  *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {number[]} params.ids - 要删除的房间 ID 数组
  * - {number} [params.home_owner] - 家庭所属会员 ID
  * @returns `Promise<MiotResult<CtrResult>>`
@@ -265,7 +265,7 @@ export async function batchdelroom(params: { ids: number[], home_owner?: number 
  *
  * 端点：`/homeroom/bind_device_to_room`
  *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {number} params.id - 目标家庭 / 房间 ID
  * - {string} params.did - 设备 DID
  * - {number} [params.home_owner] - 家庭房间所属会员 ID
@@ -283,7 +283,7 @@ export async function bindDeviceToRoom(params: { id: number, did: string, home_o
  *
  * 端点：`/homeroom/batch_device_to_room`
  *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {number} params.id - 目标家庭 / 房间 ID
  * - {string[]} params.dids - 设备 DID 数组
  * - {number} [params.home_owner] - 家庭房间所属会员 ID
@@ -318,7 +318,7 @@ export async function transferDevicesToOthers(params: TransferDevicesParams): Pr
  * 端点：`/v2/homeroom/member_list`
  * 返回家庭成员列表（userId / 昵称 / 头像 / 权限）
  *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {number} [params.home_id] - 家庭 ID
  * - {number} [params.home_owner] - 家庭房间所属会员 ID
  * @returns `Promise<MiotResult<MemberListResult>>`
@@ -335,7 +335,7 @@ export async function memberList(params: { home_id?: number, home_owner?: number
  *
  * 端点：`/v2/homeroom/alter_member_permit`
  *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {number} params.home_id - 家庭 ID
  * - {number} params.member_uid - 改权限的成员 ID
  * - {number} [params.home_owner] - 家庭拥有者 ID
@@ -355,7 +355,7 @@ export async function alterMemberPermit(params: { home_id: number, member_uid: n
  *
  * 端点：`/v2/homeroom/member_remove`
  *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {number} params.home_id - 家庭 ID
  * - {number[]} params.share_target - 移除成员 ID 数组
  * - {number} [params.home_owner] - 家庭拥有者 ID
@@ -375,7 +375,7 @@ export async function memberRemove(params: { home_id: number, share_target: numb
  *
  * 端点：`/v2/homeroom/member_invite`
  *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {number} params.share_target - 受邀用户 ID
  * - {number} params.home_id - 家庭 ID
  * - {number} [params.owner_uid] - 家庭拥有者 ID
@@ -397,7 +397,7 @@ export async function memberInvite(params: { share_target: number, home_id: numb
  *
  * 端点：`/v2/homeroom/member_invite_batch`
  *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {number[]} params.share_target - 受邀用户 ID 数组
  * - {number} params.home_id - 家庭 ID
  * - {number} [params.owner_uid] - 家庭拥有者 ID
@@ -419,7 +419,7 @@ export async function MemberInviteBatch(params: { share_target: number[], home_i
  *
  * 端点：`/v2/homeroom/invite_history`
  *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {boolean} [params.fetch_sended=true] - 我发出的邀请
  * - {boolean} [params.fetch_received=true] - 我收到的邀请
  * @returns `Promise<MiotResult<InviteHistoryResult>>`
@@ -437,7 +437,7 @@ export async function inviteHistory(params: { fetch_sended?: boolean, fetch_rece
  *
  * 端点：`/v2/homeroom/member_response`
  *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {number} params.home_owner - 邀请人 ID
  * - {number} params.home_id - 家庭 ID
  * - {number} [params.status=1] - 状态（1=接受 | 2=拒绝）
@@ -454,11 +454,10 @@ export async function memberResponse(params: { home_owner: number, home_id: numb
  * 二维码邀请
  *
  * 端点：`/v2/homeroom/qr/member_invite`
- * 二维码10分钟内有效;分享只能被接受1次;请确保双方"米家-设置-地区"一直（也就是账号区域一直）
  * 返回的share_key,可拼接二维码地址：https://home.mi.com/views/home_share/index.html?shareKey={shareKey}  米家扫码加入。或使用接口 memberResponse 接口加入
+ * 二维码10分钟内有效;分享只能被接受1次;请确保双方"米家-设置-地区"一直（也就是账号区域一直）
  *
- *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {number} params.home_id - 家庭 ID
  * - {number} [params.owner_id] - 邀请人 ID
  * - {number} [params.permit_level=2] - 权限 （2=成员 | 9=管理员）
@@ -481,7 +480,7 @@ export async function qrMemberInvite(params: { home_id: number, owner_id?: numbe
  * 端点：`/v2/homeroom/qr/state`
  * 二维码10分钟内有效;分享只能被接受1次;请确保双方"米家-设置-地区"一直（也就是账号区域一直）
  *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {number} params.share_key - 二维码 KEY
  * @returns `Promise<MiotResult<QrStateResult>>`
  */
@@ -499,7 +498,7 @@ export async function qrState(params: { share_key: string }): Promise<MiotResult
  *
  * 端点：`/v2/homeroom/qr/member_response`
  *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {number} params.share_key - 二维码 KEY
  * @returns `Promise<MiotResult<InviteResult>>`
  */
@@ -513,7 +512,7 @@ export async function qrMemberResponse(params: { share_key: string }): Promise<M
  * 端点：`/v2/homeroom/wechat/member_invite`
  * data 同 member_invite
  *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {number} params.home_id - 家庭 ID
  * - {number} [params.owner_uid] - 邀请人 ID
  * - {number} [params.permit_level=2] - 权限 （2=成员 | 9=管理员）
@@ -533,7 +532,7 @@ export async function wechatMemberInvite(params: { home_id: number, owner_uid?: 
 /**
  * 微信邀请响应
  *
- * @param {Object} params - 业务参数
+ * @param {object} params - 业务参数
  * - {number} params.share_key - 二维码 KEY
  * @returns `Promise<MiotResult<InviteResult>>`
  */

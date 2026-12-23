@@ -263,7 +263,7 @@ async function performOtpVerification(notificationUrl: string): Promise<MiCreden
  *
  * 端点：`/homeroom/getroom`
  *
- * @param {Object} [params] - 业务参数
+ * @param {object} [params] - 业务参数
  * - {string} [params.sid=mijia] - 要获取的家庭 ID
  * @returns void
  */

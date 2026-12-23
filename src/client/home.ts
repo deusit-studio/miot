@@ -22,15 +22,27 @@ import { miotPost, miotPostPage } from '../request';
 // ---------------------------------------------------------------------------
 // 设备列表
 // ---------------------------------------------------------------------------
-
 /**
- * 设备列表 新版 优先，失败回退老版
+ * 设备列表，新版优先，失败回退老版
  *
- * 端点：/v2/home/device_list_page
+ * 端点：`/v2/home/device_list_page
+ * 异常捕获时自动降级到老接口 `/home/device_list`（老接口无分页，一次性返回全部）`
  *
- * @returns MiotResult<DeviceList>
+ * @param {object} [params] - 业务参数
+ * - {boolean} [params.getHuamiDevices=true] - 是否拉取华米设备（默认 true）
+ * - {boolean} [params.getVirtualModel=true] - 是否拉取虚拟设备（默认 true）
+ * - {boolean} [params.get_cariot_device=true] - 是否拉取车机设备（默认 true）
+ * - {boolean} [params.get_miwear_device=true] - 是否拉取穿戴设备（默认 true）
+ * - {boolean} [params.get_phone_device=true] - 是否拉取车机设备（默认 true）
+ * - {boolean} [params.get_split_device=true] - 是否拆分子设备（默认 true）
+ * - {boolean} [params.get_third_device=true] - 是否拉取第三方云设备（默认 true）
+ * - {boolean} [params.support_smart_home=true] - 是否拉智能家庭设备（默认 true）
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.all=true] - 是否返回所有设备（默认 true）
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<MiotResult<DeviceList>>`
  */
-export async function getDevice(params: Record<string, unknown> = {}, options: { all?: boolean, cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<DeviceList>> {
+export async function deviceList(params: Record<string, unknown> = {}, options: { all?: boolean, cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<DeviceList>> {
     try {
         return await miotPostPage<DeviceList>('/v2/home/device_list_page', {
             getHuamiDevices: true,
@@ -64,7 +76,7 @@ export async function getDevice(params: Record<string, unknown> = {}, options: {
  *
  * @returns MiotResult<HomeDeviceList>
  */
-export async function getHomeDevice(params: { home_id?: number|string, home_owner?: number|string, limit?: number|string } & Record<string, unknown> = {}, options: { all?: boolean, cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<HomeDeviceList>> {
+export async function homeDeviceList(params: { home_id?: number|string, home_owner?: number|string, limit?: number|string } & Record<string, unknown> = {}, options: { all?: boolean, cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<HomeDeviceList>> {
     return await miotPostPage<HomeDeviceList>('/v2/home/home_device_list', {
         limit: 200,
         get_cariot_device: true,
@@ -81,7 +93,7 @@ export async function getHomeDevice(params: { home_id?: number|string, home_owne
  * @param params - 请求参数
  * @returns MiotResult<DeviceList>
  */
-export async function getSubDevice(params: { dids:(number|string)[], uid?: number|string } & Record<string, unknown> = { dids: [] }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<DeviceList>> {
+export async function subDeviceList(params: { dids:(number|string)[], uid?: number|string } & Record<string, unknown> = { dids: [] }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<DeviceList>> {
     return await miotPost<DeviceList>('/v2/home/sub_device_list', params, { cache: true, ...options });
 }
 
@@ -91,7 +103,7 @@ export async function getSubDevice(params: { dids:(number|string)[], uid?: numbe
  * @param params = {}, options - 请求参数
  * @returns MiotResult<DeviceList>
  */
-export async function getLocalDevice(params = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<DeviceList>> {
+export async function localDeviceList(params = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<DeviceList>> {
     return await miotPost<DeviceList>('/v2/home/local_device_list', params, { cache: true, ...options });
 }
 
