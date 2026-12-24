@@ -1,72 +1,127 @@
-
-
-
 import type { DeviceType } from './home';
 
 /** 应用层设备（由原始设备 DeviceInfo 映射而来） */
 export interface Device {
+  /** 设备 DID（设备唯一标识） */
   id: string;
+  /** 设备名称 */
   name: string;
+  /** 设备型号（如 zhimi.light.fan1） */
   model: string;
+  /** 设备类型 */
   type: DeviceType;
+  /** 所属房间名 */
   room: string;
+  /** 房间 id（来自 /homeroom/gethome，未分配时为空） */
   roomId?: string;
+  /** 家庭 id */
   homeId?: string;
+  /** 家庭名称 */
   homeName?: string;
+  /** 局域网 IP（来自 device_list 的 localip，用于 go2rtc 摄像头拉流） */
   localIp?: string;
+  /** 是否在线 */
   online: boolean;
+  /** 语义能力快照（power/brightness/… 的派生快照，供旧视图/dashboard 使用） */
   props: DeviceProps;
+  /** 完整 MiOT 属性列表，驱动详情弹窗与卡片的动态控件 */
   properties: DeviceProperty[];
+  /** 当前值快照，key 为 `${siid}.${piid}` */
   state: Record<string, number | boolean | string>;
 }
 
 /** 设备能力描述，驱动详情弹窗的动态表单（由 MiOT spec 动态派生） */
 export interface DeviceProps {
-  power?: boolean; // 开关
-  brightness?: { min: number; max: number }; // 亮度
-  colorTemp?: { min: number; max: number }; // 色温
-  mode?: string[]; // 模式列表
+  /** 开关 */
+  power?: boolean;
+  /** 亮度（min–max 范围） */
+  brightness?: { min: number; max: number };
+  /** 色温（min–max 范围） */
+  colorTemp?: { min: number; max: number };
+  /** 模式列表 */
+  mode?: string[];
+  /** 湿度 */
   humidity?: boolean;
+  /** 温度 */
   temperature?: boolean;
 }
 
 /** MiOT 属性格式 → 应用控件类型 */
 export type DevicePropertyType = 'bool' | 'number' | 'string';
 
+/**
+ * MiOT 属性归一化语义（驱动 buildDeviceProps 与 UI 渲染；其余属性为 'prop'）
+ * - power: 开关（开/关）
+ * - brightness: 亮度（0–100%）
+ * - colorTemp: 色温（开尔文）
+ * - mode: 运行模式（制冷/制热/送风…）
+ * - fanLevel: 风速等级
+ * - targetTemp: 目标温度（用户设定值）
+ * - temperature: 当前温度（只读传感器值）
+ * - humidity: 当前湿度（只读传感器值）
+ * - swing: 摆风（上下/左右扫风）
+ * - position: 开合程度（窗帘 0–100%、扫地机位置等）
+ * - prop: 其他未归一化的属性
+ */
+export type DevicePropertyKind =
+  | 'power'
+  | 'brightness'
+  | 'colorTemp'
+  | 'mode'
+  | 'fanLevel'
+  | 'targetTemp'
+  | 'temperature'
+  | 'humidity'
+  | 'swing'
+  | 'position'
+  | 'prop';
+
 export interface PropertyEnumValue {
+  /** 枚举值 */
   value: number | string;
+  /** 英文标签 */
   label: string;
   /** 中文标签（来自 multiLanguage zh_cn，缺失时回退英文 label） */
   zhLabel?: string;
 }
 
 /**
- * 单个 MiOT 属性（service.property）对应的应用控件描述。
+ * 单个 MiOT 属性对应的应用控件描述
  * 由 miot-spec.org 的 instance JSON 动态解析生成，覆盖所有小米设备的可读写属性。
  */
 export interface DeviceProperty {
   /** 稳定 key：`${siid}.${piid}`，同时是 state 的键 */
   key: string;
+  /** 属性所属 service id */
   siid: number;
+  /** 属性 id（service 内序号） */
   piid: number;
-  /** 归一化语义：power/brightness/colorTemp/mode/fanLevel/targetTemp/temperature/humidity/swing/position，其余为 'prop' */
-  kind: string;
-  /** 人类可读名称（spec description，UI 层优先按 kind 走 i18n） */
+  /** 归一化语义 */
+  kind: DevicePropertyKind;
+  /** 名称（spec description，UI 层优先按 kind 走 i18n） */
   name: string;
-  /** 中文名称（来自 miot-spec.org multiLanguage zh_cn，缺失时回退英文） */
+  /** 中文名称 */
   zhName?: string;
+  /** 控件类型（bool / number / string） */
   type: DevicePropertyType;
+  /** 是否可写 */
   writable: boolean;
+  /** 是否可读 */
   readable: boolean;
+  /** 单位（如 '%'、'℃'） */
   unit?: string;
-  /** number 属性的原始值范围（来自 value-range） */
+  /** 属性的最小值 */
   min?: number;
+  /** 属性的最大值 */
   max?: number;
+  /** 属性的步进值 */
   step?: number;
   /** enum 属性可选值（来自 value-list） */
   values?: PropertyEnumValue[];
-  /** 亮度等做了归一化的属性，展示给用户的应用层范围（如 1–100%） */
+  /** 应用层最小值（如 1） */
   appMin?: number;
+  /** 应用层最大值（如 100） */
   appMax?: number;
+  /** 应用层步进值 */
   appStep?: number;
 }

@@ -33,7 +33,7 @@ import { getMiotClient } from '../core';
  * - {boolean} [params.fetch_share=true] - 是否拉取共享家庭（默认 true）
  * - {boolean} [params.fetch_share_dev=true] - 是否拉取共享家庭设备（默认 true）
  * - {boolean} [params.fg=false] - foreground 前台标记（默认 false）
- * - {number} [params.limit=300] - 返回设备总数上限（默认 300）
+ * - {number} [params.limit=300] - 单次返回设备总数上限（默认 300）
  * - {number} [params.plat_form=0] - 平台标识，0=手机/Android（默认 0）
  * - {number} [params.app_ver=12] - 协议版本（默认 12）
  * @param {object} [options] - 控制选项
@@ -101,7 +101,7 @@ export async function getHome(params: { limit?: number } & Record<string, unknow
  *
  * @param {object} [params] - 业务参数
  * - {string} [params.start_id] - 开始设备列表 ID（空从零开始）
- * - {number} [params.limit=300] - 返回设备总数上限（默认 300）
+ * - {number} [params.limit=300] - 单次返回设备总数上限（默认 300）
  * @param {object} [options] - 控制选项
  * - {boolean} [options.all=true] - 是否返回所有设备（默认 true）
  * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
@@ -320,7 +320,7 @@ export async function transferDevicesToOthers(params: TransferDevicesParams): Pr
  *
  * @param {object} params - 业务参数
  * - {number} [params.home_id] - 家庭 ID
- * - {number} [params.home_owner] - 家庭房间所属会员 ID
+ * - {number} [params.home_owner] - 家庭所属会员 ID
  * @returns `Promise<MiotResult<MemberListResult>>`
  */
 export async function memberList(params: { home_id?: number, home_owner?: number } = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<MemberListResult>> {

@@ -150,7 +150,7 @@ export interface AddHomeParams {
   name: string;
   /** BSSID（家庭网络定位来源，客户端常传空串） */
   bssid?: string;
-  /** 家庭背景图 （sky_daylight=晴空蓝 | sky_sunset=落日金 | plant_green=森野绿 | shadow_yellow=暖影黄 | shadow_coffee=奶咖棕）*/
+  /** 家庭背景图 （sky_daylight=晴空蓝 | sky_sunset=落日金 | plant_green=森野绿 | shadow_yellow=暖影黄 | shadow_coffee=奶咖棕） */
   background?: RoomBackground;
   /** 家庭背景图 （同上） */
   icon?: RoomBackground;
@@ -174,7 +174,7 @@ export interface CtrHomeParams {
   id: number;
   /** 操作类型：set=编辑家庭 | delete=删除家庭 | generalize=批量设置房间背景 */
   type?: 'set' | 'delete' | 'generalize';
-  /** 房间所属会员 ID */
+  /** 家庭所属会员 ID */
   home_owner?: number,
   /** 家庭名 */
   name?: string;
