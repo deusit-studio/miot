@@ -49,6 +49,13 @@ interface MiotServiceRaw {
   actions?: unknown[];
 }
 
+/** `/instance?type=` 实例文档响应（type/description + services 树） */
+interface MiotInstanceDoc {
+  type: string;
+  description?: string;
+  services?: MiotServiceRaw[];
+}
+
 /** 解析后的 MiOT 规格（含扁平化属性列表） */
 export interface MiotSpec {
   type: string;
@@ -63,7 +70,8 @@ export interface MiotSpec {
 // ---------------------------------------------------------------------------
 
 /**
- * 读取所有的 DeviceType
+ * 所有设备类型
+ * 读取所有的 DeviceType，官方文档 https://iot.mi.com/v2/new/doc/resources-and-services/design/feature-define/feature-define#读取%20Type%20列表
  *
  * 端点：`https://miot-spec.org/miot-spec-v2/spec/devices`
  *
@@ -74,8 +82,216 @@ export interface MiotSpec {
  * - {string[]} types - 设备类型，格式 `urn:miot-spec-v2:device:***`
  */
 export async function specDevices(params = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<{types: string[]}> {
-    return await get<{types: string[]}>('https://miot-spec.org/miot-spec-v2/spec/devices', {}, { cache: true, ...options });
+    const resp = await get<{types: string[]}>('https://miot-spec.org/miot-spec-v2/spec/devices', params, { cache: true, ...options });
+    if (resp.code !== 200) throw new Error(`HTTP ${resp.code} for ${resp.finalUrl}`);
+    return resp.content;
 }
+
+/**
+ * 所有服务类型
+ * 读取所有的 ServiceType，官方文档 https://iot.mi.com/v2/new/doc/resources-and-services/design/feature-define/feature-define#读取%20Type%20列表
+ *
+ * 端点：`https://miot-spec.org/miot-spec-v2/spec/services`
+ *
+ * @param {object} [params] - 业务参数
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<{types: string[]}>`
+ * - {string[]} types - 服务类型，格式 `urn:miot-spec-v2:service:***`
+ */
+export async function specServices(params = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<{types: string[]}> {
+    const resp = await get<{types: string[]}>('https://miot-spec.org/miot-spec-v2/spec/services', params, { cache: true, ...options });
+    if (resp.code !== 200) throw new Error(`HTTP ${resp.code} for ${resp.finalUrl}`);
+    return resp.content;
+}
+
+/**
+ * 所有属性类型
+ * 读取所有的 PropertyType，官方文档 https://iot.mi.com/v2/new/doc/resources-and-services/design/feature-define/feature-define#读取%20Type%20列表
+ *
+ * 端点：`https://miot-spec.org/miot-spec-v2/spec/properties`
+ *
+ * @param {object} [params] - 业务参数
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<{types: string[]}>`
+ * - {string[]} types - 属性类型，格式 `urn:miot-spec-v2:property:***`
+ */
+export async function specProperties(params = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<{types: string[]}> {
+    const resp = await get<{types: string[]}>('https://miot-spec.org/miot-spec-v2/spec/properties', params, { cache: true, ...options });
+    if (resp.code !== 200) throw new Error(`HTTP ${resp.code} for ${resp.finalUrl}`);
+    return resp.content;
+}
+
+/**
+ * 所有方法类型
+ * 读取所有的 ActionType，官方文档 https://iot.mi.com/v2/new/doc/resources-and-services/design/feature-define/feature-define#读取%20Type%20列表
+ *
+ * 端点：`https://miot-spec.org/miot-spec-v2/spec/actions`
+ *
+ * @param {object} [params] - 业务参数
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<{types: string[]}>`
+ * - {string[]} types - 方法类型，格式 `urn:miot-spec-v2:action:***`
+ */
+export async function specActions(params = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<{types: string[]}> {
+    const resp = await get<{types: string[]}>('https://miot-spec.org/miot-spec-v2/spec/actions', params, { cache: true, ...options });
+    if (resp.code !== 200) throw new Error(`HTTP ${resp.code} for ${resp.finalUrl}`);
+    return resp.content;
+}
+
+/**
+ * 所有事件类型
+ * 读取所有的 EventType，官方文档 https://iot.mi.com/v2/new/doc/resources-and-services/design/feature-define/feature-define#读取%20Type%20列表
+ *
+ * 端点：`https://miot-spec.org/miot-spec-v2/spec/events`
+ *
+ * @param {object} [params] - 业务参数
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<{types: string[]}>`
+ * - {string[]} types - 事件类型，格式 `urn:miot-spec-v2:event:***`
+ */
+export async function specEvents(params = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<{types: string[]}> {
+    const resp = await get<{types: string[]}>('https://miot-spec.org/miot-spec-v2/spec/events', params, { cache: true, ...options });
+    if (resp.code !== 200) throw new Error(`HTTP ${resp.code} for ${resp.finalUrl}`);
+    return resp.content;
+}
+
+/**
+ * 单个设备类型
+ * DeviceType 的具体定义，官方文档 https://iot.mi.com/v2/new/doc/resources-and-services/design/feature-define/feature-define#读取具体%20Type%20定义
+ *
+ * 端点：`https://miot-spec.org/miot-spec-v2/spec/device`
+ *
+ * @param {object} [params] - 业务参数
+ * - {string} params.type - 设备类型
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<{required-services: string[], optional-services: string[], type: string, description: string}>`
+ * - {string} type - 查询的设备类型
+ * - {string} description - 设备描述
+ * - {string[]} required-services - 必需服务数组，格式 `urn:miot-spec-v2:service:***`
+ * - {string[]} optional-services - 可选服务数组，格式 `urn:miot-spec-v2:service:***`
+ */
+export async function specDevice(params: { type: string }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<{ type: string, description: string, 'required-services': string[], 'optional-services': string[] }> {
+    const resp = await get<{ type: string, description: string, 'required-services': string[], 'optional-services': string[] }>('https://miot-spec.org/miot-spec-v2/spec/device', params, { cache: true, ...options });
+    if (resp.code !== 200) throw new Error(`HTTP ${resp.code} for ${resp.finalUrl}`);
+    return resp.content;
+}
+
+/**
+ * 单个服务类型
+ * ServiceType 的具体定义，官方文档 https://iot.mi.com/v2/new/doc/resources-and-services/design/feature-define/feature-define#读取具体%20Type%20定义
+ *
+ * 端点：`https://miot-spec.org/miot-spec-v2/spec/service`
+ *
+ * @param {object} [params] - 业务参数
+ * - {string} params.type - 服务类型
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<{required-properties: string[], optional-properties: string[], required-actions: string[], optional-actions: string[], required-events: string[], optional-events: string[], type: string, description: string}>`
+ * - {string} type - 查询的服务类型
+ * - {string} description - 服务描述
+ * - {string[]} required-properties - 必需属性数组，格式 `urn:miot-spec-v2:property:***`
+ * - {string[]} optional-properties - 可选属性数组，格式 `urn:miot-spec-v2:property:***`
+ * - {string[]} required-actions - 必需方法数组，格式 `urn:miot-spec-v2:action:***`
+ * - {string[]} optional-actions - 可选方法数组，格式 `urn:miot-spec-v2:action:***`
+ * - {string[]} required-events - 必需事件数组，格式 `urn:miot-spec-v2:event:***`
+ * - {string[]} optional-events - 可选事件数组，格式 `urn:miot-spec-v2:event:***`
+ */
+export async function specService(params: { type: string }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<{ type: string, description: string, 'required-properties': string[], 'optional-properties': string[], 'required-actions': string[], 'optional-actions': string[], 'required-events': string[], 'optional-events': string[] }> {
+    const resp = await get<{ type: string, description: string, 'required-properties': string[], 'optional-properties': string[], 'required-actions': string[], 'optional-actions': string[], 'required-events': string[], 'optional-events': string[] }>('https://miot-spec.org/miot-spec-v2/spec/service', params, { cache: true, ...options });
+    if (resp.code !== 200) throw new Error(`HTTP ${resp.code} for ${resp.finalUrl}`);
+    return resp.content;
+}
+
+/**
+ * 单个属性类型
+ * PropertyType 的具体定义，官方文档 https://iot.mi.com/v2/new/doc/resources-and-services/design/feature-define/feature-define#读取具体%20Type%20定义
+ *
+ * 端点：`https://miot-spec.org/miot-spec-v2/spec/property`
+ *
+ * @param {object} [params] - 业务参数
+ * - {string} params.type - 属性类型
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<{access: string[], type: string, description: string, format: string}>`
+ * - {string} type - 查询的属性类型
+ * - {string} description - 属性描述
+ * - {string} format - 数据类型（bool|uint8|uint16|uint32|int8|int16|int32|int64|float|string）
+ * - {string[]} access - 访问权限
+ */
+export async function specProperty(params: { type: string }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<{ type: string, description: string, format: string, access: string[] }> {
+    const resp = await get<{ type: string, description: string, format: string, access: string[] }>('https://miot-spec.org/miot-spec-v2/spec/property', params, { cache: true, ...options });
+    if (resp.code !== 200) throw new Error(`HTTP ${resp.code} for ${resp.finalUrl}`);
+    return resp.content;
+}
+
+/**
+ * 单个方法类型
+ * ActionType 的具体定义，官方文档 https://iot.mi.com/v2/new/doc/resources-and-services/design/feature-define/feature-define#读取具体%20Type%20定义
+ *
+ * 端点：`https://miot-spec.org/miot-spec-v2/spec/action`
+ *
+ * @param {object} [params] - 业务参数
+ * - {string} params.type - 方法类型
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<{in: string[], out: string[], type: string, description: string}>`
+ * - {string} type - 查询的方法类型
+ * - {string} description - 方法描述
+ * - {number[]} in - 输入参数
+ * - {number[]} out - 输出参数
+ */
+export async function specAction(params: { type: string }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<{ type: string, description: string, in: string[], out: string[] }> {
+    const resp = await get<{ type: string, description: string, in: string[], out: string[] }>('https://miot-spec.org/miot-spec-v2/spec/action', params, { cache: true, ...options });
+    if (resp.code !== 200) throw new Error(`HTTP ${resp.code} for ${resp.finalUrl}`);
+    return resp.content;
+}
+
+
+/**
+ * 所有设备实例列表
+ * 读取所有的 DeviceType，官方文档 https://iot.mi.com/v2/new/doc/resources-and-services/design/feature-define/feature-define#读取实例定义
+ *
+ * 端点：`https://miot-spec.org/miot-spec-v2/instances`
+ *
+ * @param {object} [params] - 业务参数
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<{instances: string[]}>`
+ * - {string[]} instances - 设备实例列表，格式 `urn:miot-spec-v2:device:***`
+ */
+export async function instances(params = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<{instances: string[]}> {
+    const resp = await get<{instances: string[]}>('https://miot-spec.org/miot-spec-v2/instances', params, { cache: true, ...options });
+    if (resp.code !== 200) throw new Error(`HTTP ${resp.code} for ${resp.finalUrl}`);
+    return resp.content;
+}
+
+/**
+ * 单个实例的详细定义，读取设备描述文档
+ * DeviceType 的具体定义，官方文档 https://iot.mi.com/v2/new/doc/resources-and-services/design/feature-define/feature-define#读取实例定义
+ *
+ * 端点：`https://miot-spec.org/miot-spec-v2/instance`
+ *
+ * @param {object} [params] - 业务参数
+ * - {string} params.type - 实例类型
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<{services: string[], type: string, description: string}>`
+ * - {string} type - 查询的设备实例类型
+ * - {string} description - 设备实例描述
+ */
+export async function instance(params: { type: string }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<{ type: string, description: string, 'required-services': string[], 'optional-services': string[] }> {
+    const resp = await get<{ type: string, description: string, 'required-services': string[], 'optional-services': string[] }>('https://miot-spec.org/miot-spec-v2/instance', params, { cache: true, ...options });
+    if (resp.code !== 200) throw new Error(`HTTP ${resp.code} for ${resp.finalUrl}`);
+    return resp.content;
+}
+
+
+
 
 const specCache = new Map<string, MiotSpec>();      // model → spec
 let typeIndexLoading: Promise<Map<string, string>> | null = null;
@@ -118,8 +334,8 @@ async function resolveSpecType(model: string): Promise<string> {
   throw new Error(`Cannot resolve MiOT spec type for model "${model}"`);
 }
 
-function parseSpec(json: unknown, model: string, translations?: Record<string, Record<string, string>>): MiotSpec {
-  const j = json as { type?: string; description?: string; services?: MiotServiceRaw[] };
+function parseSpec(json: MiotInstanceDoc, model: string, translations?: Record<string, Record<string, string>>): MiotSpec {
+  const j = json;
   const services = (j.services ?? []).map((s) => ({
     iid: s.iid,
     type: s.type,
@@ -153,7 +369,7 @@ async function fetchSpec(model: string, specType?: string): Promise<MiotSpec> {
   let type = specType && specType.startsWith('urn') ? specType : undefined;
   if (!type) type = await resolveSpecType(model);
   const [json, translations] = await Promise.all([
-    specFetch<unknown>(`${SPEC_BASE}/instance?type=${encodeURIComponent(type)}`),
+    specFetch<MiotInstanceDoc>(`${SPEC_BASE}/instance?type=${encodeURIComponent(type)}`),
     fetchTranslations(type),
   ]);
   return parseSpec(json, model, translations);

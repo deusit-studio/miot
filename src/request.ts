@@ -551,6 +551,8 @@ export async function signMiotRequest(path: string, data: unknown, enc: MiotEncM
 
     // 1) 明文 data
     const params: Record<string, string> = { data: JSON.stringify(data ?? {}) };
+    // 绝对地址（http(s):// 开头，如 miotspec.org）不拼 serverUrl；相对路径照旧拼接
+    const fullUrl = /^https?:\/\//i.test(path) ? path : getMiotClient().serverUrl + path;
 
     if (enc === 'aes') {
         // AES-256-GCM（新版 App AesEncrypt 协议）：
@@ -563,7 +565,7 @@ export async function signMiotRequest(path: string, data: unknown, enc: MiotEncM
         params['ssecurity'] = credential.ssecurity;
         params['_nonce'] = nonce;
         return {
-            url: getMiotClient().serverUrl + path,
+            url: fullUrl,
             body: new URLSearchParams(params).toString(),
             cookie: {
                 cUserId: credential.cUserId || credential.userId || '',
@@ -586,7 +588,7 @@ export async function signMiotRequest(path: string, data: unknown, enc: MiotEncM
     params['_nonce'] = nonce;
 
     return {
-        url: getMiotClient().serverUrl + path,
+        url: fullUrl,
         body: new URLSearchParams(params).toString(),
         cookie: {
             cUserId: credential.cUserId || credential.userId || '',
@@ -608,8 +610,8 @@ export async function signMiotRequest(path: string, data: unknown, enc: MiotEncM
  */
 export async function miotPost<T = any>(path: string, data?: unknown, options?: { cache?: boolean; dedupe?: boolean; signal?: AbortSignal; cacheTime?: number; enc?: MiotEncMethod }): Promise<MiotResult<T>> {
     if (!getMiotClient().isLoggedIn) throw new Error('Not logged in');
-    const cacheKey = httpCacheKey(getMiotClient().serverUrl + path, { method: 'POST', data });
     const signed = await signMiotRequest(path, data, options?.enc ?? 'aes');
+    const cacheKey = httpCacheKey(signed.url, { method: 'POST', data });
     return Http.request<MiotResult<T>>(signed.url, { method: 'POST', data: signed.body, responseType: 'text', headers: signed.headers, cookie: signed.cookie, signal: options?.signal, cache: options?.cache, cacheTime: options?.cacheTime, cacheKey}).then(async (resp) => {
         const content = await parseMiotContent<MiotResult<T>>(resp.content, signed.ctx);
         const json = content as { code?: number; message?: string, result?: unknown };
