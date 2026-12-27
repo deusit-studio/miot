@@ -318,3 +318,21 @@ export interface CardScaleResult {
     /** 下发失败设备 DID 数组 */
     fail_list: string[];
 }
+
+/** RPC 控制结果项 */
+export interface RpcResult {
+    /** 结果码（0=成功） */
+    code: number;
+    /** ID */
+    id: number;
+    /** 结果说明 */
+    message?: string;
+    /** 设备 DID */
+    did: string;
+    /** 服务 ID */
+    siid: number;
+    /** 属性 ID */
+    piid: number;
+    /** 属性值（get_properties 才有；action/wakeup 无此字段） */
+    value?: unknown;
+}

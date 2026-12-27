@@ -1,7 +1,7 @@
 /**
  * 家庭 / 房间 / 成员
  *
- * 端点
+ * 端点列表
  *   /v2/homeroom/gethome_merged           → 家庭列表（含分页游标）
  *   /homeroom/gethome                     → 家庭列表（老接口降级，无分页）
  *   /v2/homeroom/get_dev_room_page        → 家庭列表翻页

@@ -2,13 +2,14 @@
 /**
  * 设备列表
  *
- * 端点
+ * 端点列表
  *   /v2/home/device_list_page            → 设备列表（含分页游标）
  *   /v2/home/home_device_list            → 家庭设备列表
- *   /v2/home/sub_device_list             → 网关子设备列表
+ *   /v2/home/sub_device_list             → 网关子设备列表（失败回退 /home/sub_device_list）
  *   /v2/home/local_device_list           → 本地局域网设备列表
  *   /v2/home/get_union_order             → 全屋排序拉取（导航编辑用）
  *   /v2/home/set_union_order             → 全屋排序保存（导航编辑保存）
+ *   /home/getuserglobal                  → 用户全局数据
  *   /v2/home/report_new_bind             → 新绑定上报
  *   /v2/home/bind_with_bindkey           → 绑定（带 key）
  *   /v2/home/rssi_threshold              → RSSI 阈值
@@ -20,14 +21,14 @@
  *   /v2/home/card_scale_set              → 设设备卡片缩放
  *   /home/profile                        → 用户信息
  *   /home/profiles                       → 批量用户信息
+ *   /home/rename_device                  → 重命名设备
+ *   /home/reportips                      → IP 探测上报
  *   /home/rpc/{did}                      → RPC 控制（单设备）
  *   /home/rpcv2/{did}                    → RPCv2 控制
  *   /home/batchrpc                       → 批量 RPC 控制
- *   /home/getuserglobal                  → 用户全局数据
- *   /home/getuserglobal                  → 用户全局数据
  */
 
-import type { MiotResult, DeviceList, HomeDeviceList, LocalDeviceListResult, UnionOrderResult, UserProfilesResult, StandardConsumableResult, CardScaleResult } from '../types';
+import type { MiotResult, DeviceList, HomeDeviceList, LocalDeviceListResult, UnionOrderResult, UserProfilesResult, StandardConsumableResult, CardScaleResult, RpcResult } from '../types';
 import { miotPost, miotPostPage } from '../request';
 import { getMiotClient } from '../core';
 
@@ -117,6 +118,7 @@ export async function homeDeviceList(params: { home_id: number, home_owner?: num
  * 网关子设备列表
  *
  * 端点：`/v2/home/sub_device_list`
+ * 异常捕获时自动降级到老接口 `/home/sub_device_list`（老接口无分页，一次性返回全部）
  *
  * @param {object} params - 业务参数
  * - {string[]} params.dids - 网关设备 DID 数组
@@ -127,10 +129,18 @@ export async function homeDeviceList(params: { home_id: number, home_owner?: num
  * @returns `Promise<MiotResult<DeviceList>>`
  */
 export async function subDeviceList(params: { dids: string[], uid?: number } & Record<string, unknown>, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<DeviceList>> {
-    return await miotPostPage<DeviceList>('/v2/home/sub_device_list', {
-        uid: getMiotClient().userId,
-        ...params,
-    }, { all: true, cache: true, startKey: 'start_did', itemsKey: 'list', cursorKey: 'next_start_did', ...options });
+    try {
+        return await miotPostPage<DeviceList>('/v2/home/sub_device_list', {
+            uid: getMiotClient().userId,
+            ...params,
+        }, { all: true, cache: true, startKey: 'start_did', itemsKey: 'list', cursorKey: 'next_start_did', ...options });
+    } catch (e) {
+        // 回退老接口（无分页，一次返回全部）
+        return await miotPost<DeviceList>('/home/sub_device_list', {
+            uid: getMiotClient().userId,
+            ...params,
+        }, options);
+    }
 }
 
 /**
@@ -143,6 +153,22 @@ export async function subDeviceList(params: { dids: string[], uid?: number } & R
  */
 export async function localDeviceList(params = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<LocalDeviceListResult>> {
     return await miotPost<LocalDeviceListResult>('/v2/home/local_device_list', params, { cache: true, ...options });
+}
+
+/**
+ * 重命名设备
+ *
+ * 端点：`/home/rename_device`
+ *
+ * @param {object} params - 业务参数
+ * - {number} params.did - 设备 DID
+ * - {number} params.newName - 新设备名
+ * - {number} [params.is_group] - 是否分组
+ * - {number} [params.app_version=1] - APP 版本 （默认1）
+ * @returns `Promise<MiotResult<boolean>>` - （成功时为 true）
+ */
+export async function renameDevice(params: { did: string, name: string }): Promise<MiotResult<boolean>> {
+    return await miotPost<boolean>('/home/rename_device', params);
 }
 
 /**
@@ -212,6 +238,53 @@ export async function setUnionOrder(params: { home_id: number, owner_uid?: numbe
     });
 }
 
+/**
+ * 用户全局数据，拉用户全局语言/区域/时区设置（启动时取一次，不随家庭变动）
+ *
+ * 端点：`/home/getuserglobal`
+ *
+ * @param {object} [params] - 业务参数
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<MiotResult<{ language: string, locale: string, time_zone: string }>>`
+ * - {number} language - 语言
+ * - {string} locale - 所在国家
+ * - {string} time_zone - 时区
+ */
+export async function getUserGlobal(params = {},options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<{ language: string, locale: string, time_zone: string }>> {
+    return await miotPost<{ language: string, locale: string, time_zone: string }>('/home/getuserglobal', params, { cache: true, ...options });
+}
+
+/**
+ * 家庭个人资料
+ *
+ * 端点：`/home/profile`
+ *
+ * @param {object} params - 业务参数
+ * - {number|string} params.id - 用户 ID （测试手机号也可以获取）
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<MiotResult<{ userid: number, nickname: string, icon: string }>>`
+ */
+export async function homeProfile(params: { id?: number } = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<{ userid: number, nickname: string, icon: string }>> {
+    return await miotPost<{ userid: number, nickname: string, icon: string }>('/home/profile', params, { cache: true, ...options });
+}
+
+/**
+ * 家庭批量个人资料
+ *
+ * 端点：`/home/profiles`
+ *
+ * @param {object} params - 业务参数
+ * - {number[]} params.uids - 用户 ID 列表
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<MiotResult<UserProfilesResult>>`
+ */
+export async function profiles(params: { uids: number[] }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<UserProfilesResult>> {
+    return await miotPost<UserProfilesResult>('/home/profiles', params, { cache: true, ...options });
+}
+
 // ---------------------------------------------------------------------------
 // 绑定
 // ---------------------------------------------------------------------------
@@ -249,6 +322,24 @@ export async function setUnionOrder(params: { home_id: number, owner_uid?: numbe
 export async function reportNewBind(params: { did: string, regist_by?: string }): Promise<MiotResult<string>> {
     return await miotPost<string>('/v2/home/report_new_bind', {
         regist_by: getMiotClient().sid,
+        ...params,
+    });
+}
+
+/**
+ * IP 探测上报，纯上报接口，服务端已弃用
+ *
+ * 端点：`/home/reportips`
+ *
+ * @param {object} params - 业务参数
+ * - {string[]} params.ipcost - 探测到的 IP 结果数组
+ * - {string} [params.net="wifi"] - 网络类型（APP 固定 "wifi"）
+ * - {string} [params.Trigger] - 触发来源（如"scan"、"app"等）
+ * @returns `Promise<MiotResult<string>>` ""
+ */
+export async function reportips(params: { ipcost: string[], net?: string, Trigger?: string }): Promise<MiotResult<string>> {
+    return await miotPost<string>('/home/reportips', {
+        net: 'wifi',
         ...params,
     });
 }
@@ -354,7 +445,7 @@ export async function freqDeviceDel(params: { dids: string[], home_owner?: numbe
  * 标准耗材
  *
  * 端点：`/v2/home/standard_consumable_items`
- * 返回设备标准耗材信息（电池/滤芯/墨盒等） |
+ * 返回设备标准耗材信息（电池/滤芯/墨盒等）
  *
  * @param {object} [params] - 业务参数
  * - {boolean} [params.filter_ignore=true] - 是否过滤忽略
@@ -387,7 +478,7 @@ export async function unbindHuamiDevs(params: { did: string }): Promise<MiotResu
 }
 
 /**
- * 设备卡片缩放
+ * 设备卡片缩放设置
  *
  * 端点：`/v2/home/card_scale_set`
  *
@@ -408,94 +499,75 @@ export async function cardScaleSet(params: { homeId: number, card_size?: number,
 }
 
 /**
- * 家庭个人资料
- *
- * 端点：`/home/profile`
- *
- * @param {object} params - 业务参数
- * - {number|string} params.id - 用户 ID （测试手机号也可以获取）
- * @param {object} [options] - 控制选项
- * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
- * @returns `Promise<MiotResult<{ userid: number, nickname: string, icon: string }>>`
- */
-export async function homeProfile(params: { id?: number } = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<{ userid: number, nickname: string, icon: string }>> {
-    return await miotPost<{ userid: number, nickname: string, icon: string }>('/home/profile', params, { cache: true, ...options });
-}
-
-/**
- * 家庭批量个人资料
- *
- * 端点：`/home/profiles`
- *
- * @param {object} params - 业务参数
- * - {number[]} params.uids - 用户 ID 列表
- * @param {object} [options] - 控制选项
- * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
- * @returns `Promise<MiotResult<UserProfilesResult>>`
- */
-export async function profiles(params: { uids: number[] }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<UserProfilesResult>> {
-    return await miotPost<UserProfilesResult>('/home/profiles', params, { cache: true, ...options });
-}
-
-/**
  * RPC 控制（单设备）
  *
  * 端点：`/home/rpc/{did}`
+ * aiid=动作id, in=入参数组
+ * 唤醒摄像头参数 `{ id: 1, method: "wakeup", params: { video: "1" } }`
  *
  * @param {object} params - 业务参数
- * - {string} params.method - 方法（set_properties / get_properties / action）
- * - {Array} params.params - 参数列表（属性项 {did, siid, piid, value} 或动作项 {did, siid, aiid, in}）
+ * - {string} params.did - 操作设备 DID
+ * - {string} [params.id] - 请求序号，默认 `Math.floor(Math.random() * 100000) + 100000`
+ * - {get_properties|set_properties|action|wakeup} [params.method=get_properties] - 方法（get_properties=读属性 | set_properties=写属性 | action=调动作 | wakeup=唤醒摄像头）
+ * - {array} [params.params] - 参数列表（属性项 {did, siid, piid, value} 或动作项 {did, siid, aiid, in}）；
+ *   省略时默认探测该设备的供电开关（{did, siid:2, piid:1}，不带 value，读取当前值）
  * @param {object} [options] - 控制选项
  * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
- * @returns `Promise<MiotResult<unknown>>`
+ * @returns `Promise<MiotResult<RpcResult[]>>` 响应 result 为与 params 一一对应的数组，每项 `{code, did, siid, piid, value}`（get_properties 带 value）
  */
-export async function rpc(did: string, params: { method: string, params: unknown[] } & Record<string, unknown>, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<unknown>> {
-    return await miotPost<unknown>(`/home/rpc/${did}`, params, { cache: true, ...options });
+export async function rpc(params: { did: string, id?: number, method?: string, params?: Record<string, unknown>[] }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<RpcResult[]>> {
+    return await miotPost<RpcResult[]>(`/home/rpc/${params.did}`, {
+        id: Math.floor(Math.random() * 100000) + 100000,
+        method: 'get_properties',
+        params: params.params ?? [{ did: params.did, siid: 2, piid: 1 }],
+        ...params
+    }, { cache: true, ...options });
 }
 
 /**
  * RPCv2 控制（单设备）
  *
  * 端点：`/home/rpcv2/{did}`
+ * aiid=动作id, in=入参数组
+ * 唤醒摄像头参数 `{ id: 1, method: "wakeup", params: { video: "1" } }`
  *
  * @param {object} params - 业务参数
- * - {string} params.method - 方法（set_properties / get_properties / action）
- * - {Array} params.params - 参数列表（属性项 {did, siid, piid, value} 或动作项 {did, siid, aiid, in}）
+ * - {string} params.did - 操作设备 DID
+ * - {string} [params.id] - 请求序号，默认 `Math.floor(Math.random() * 100000) + 100000`
+ * - {get_properties|set_properties|action|wakeup} [params.method=get_properties] - 方法（get_properties=读属性 | set_properties=写属性 | action=调动作 | wakeup=唤醒摄像头）
+ * - {array} [params.params] - 参数列表（属性项 {did, siid, piid, value} 或动作项 {did, siid, aiid, in}）； 省略时默认探测该设备的供电开关（{did, siid:2, piid:1}，不带 value，读取当前值）
  * @param {object} [options] - 控制选项
  * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
- * @returns `Promise<MiotResult<unknown>>`
+ * @returns `Promise<MiotResult<RpcResult[]>>` 响应 result 为与 params 一一对应的数组，每项 `{code, did, siid, piid, value}`（get_properties 带 value）
  */
-export async function rpcV2(did: string, params: { method: string, params: unknown[] } & Record<string, unknown>, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<unknown>> {
-    return await miotPost<unknown>(`/home/rpcv2/${did}`, params, { cache: true, ...options });
+export async function rpcv2(params: { did: string, id?: number, method?: string, params?: Record<string, unknown>[] }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<RpcResult[]>> {
+    return await miotPost<RpcResult[]>(`/home/rpcv2/${params.did}`, {
+        id: Math.floor(Math.random() * 100000) + 100000,
+        method: 'get_properties',
+        params: params.params ?? [{ did: params.did, siid: 2, piid: 1 }],
+        ...params
+    }, { cache: true, ...options });
 }
 
 /**
- * 批量 RPC 控制
+ * RPC 批量控制，服务端已弃用
  *
  * 端点：`/home/batchrpc`
  *
  * @param {object} params - 业务参数
- * - {Array} params.devList - 设备列表，每项 { did, pid, ownerUid }
- * - {string} params.method - 方法（set_properties / get_properties / action）
- * - {Array} params.params - 参数列表
+ * - {array} params.devList - 设备列表，每项 { did, pid, ownerUid }
+ * - {string} [params.id] - 请求序号，默认 `Math.floor(Math.random() * 100000) + 100000`
+ * - {get_properties|set_properties|action|wakeup} [params.method=get_properties] - 方法（get_properties=读属性 | set_properties=写属性 | action=调动作 | wakeup=唤醒摄像头）
+ * - {array} [params.params] - 参数列表（属性项 {did, siid, piid, value} 或动作项 {did, siid, aiid, in}）； 省略时默认探测该设备的供电开关（{did, siid:2, piid:1}，不带 value，读取当前值）
  * @param {object} [options] - 控制选项
  * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
- * @returns `Promise<MiotResult<unknown>>`
+ * @returns `Promise<MiotResult<RpcResult[]>>` 响应 result 为与 params 一一对应的数组，每项 `{code, did, siid, piid, value}`（get_properties 带 value）
  */
-export async function batchRpc(params: { devList: Array<{ did: string, pid: number, ownerUid: number }>, method: string, params: unknown[] } & Record<string, unknown>, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<unknown>> {
-    return await miotPost<unknown>('/home/batchrpc', params, { cache: true, ...options });
-}
-
-/**
- * 用户全局数据
- *
- * 端点：`/home/getuserglobal`
- *
- * @param {object} [options] - 控制选项
- * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
- * @returns `Promise<MiotResult<unknown>>`
- * 返回用户全局设置（语言/主题等）
- */
-export async function getUserGlobal(options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<unknown>> {
-    return await miotPost<unknown>('/home/getuserglobal', {}, { cache: true, ...options });
+export async function batchRpc(params: { devList: { did: string, pid: number, ownerUid: number }[], id?: number, method?: string, params?: Record<string, unknown>[] }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<RpcResult[]>> {
+    return await miotPost<RpcResult[]>('/home/batchrpc', {
+        id: Math.floor(Math.random() * 100000) + 100000,
+        method: 'get_properties',
+        params: params.params ?? [{ did: params.devList?.[0].did, siid: 2, piid: 1 }],
+        ...params
+    }, { cache: true, ...options });
 }

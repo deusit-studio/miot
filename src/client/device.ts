@@ -172,18 +172,6 @@ export async function refreshDeviceState(device: Device): Promise<Device> {
     return copy;
 }
 
-/**
- * 重命名设备 云端操作，对应 MiService
- *
- * 端点：/home/rename_device
- *
- * @param did - 请求参数
- * @returns void
- */
-export async function renameDevice(did: string, name: string): Promise<void> {
-    await miotPost('/home/rename_device', { did, name });
-}
-
 // ---------------------------------------------------------------------------
 // 设备信息 / 绑定（二.2.2）
 // ---------------------------------------------------------------------------

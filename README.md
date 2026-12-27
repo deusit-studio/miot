@@ -68,8 +68,14 @@ const list = await miot.notification.getNotifications();
 | `getDevices()` | 设备列表（含状态） |
 | `setDeviceState(id, patch, model?)` | 设置设备属性 |
 | `refreshDeviceState(device)` | 刷新单台设备状态 |
-| `renameDevice(id, name)` | 重命名设备 |
 | `sync()` | 全量同步 |
+
+### `home`
+
+| 方法 | 说明 |
+|---|---|
+| `renameDevice({ did, name })` | 重命名设备（`/home/rename_device`） |
+| `reportIps({ ipcost, net?, Trigger?, sign? })` | IP 探测上报（`/home/reportips`，纯上报无响应） |
 
 ### `scene`
 

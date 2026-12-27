@@ -55,7 +55,10 @@ export interface HttpResponse<T = any> {
 }
 
 export interface MiotResult<T = unknown> {
+  /** 返回结果（0=成功） */
   code: number;
+  /** 返回结果描述 */
   message: string;
+  /** 返回内容 */
   result: T;
 }
