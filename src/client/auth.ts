@@ -259,7 +259,7 @@ async function performOtpVerification(notificationUrl: string): Promise<MiCreden
 
 /**
  * 刷新令牌凭证
- * 通过 SID 换取 ServiceToken
+ * 通过 SID(服务ID) 换取 ServiceToken
  *
  * 端点：`/homeroom/getroom`
  *

@@ -194,8 +194,7 @@ export async function renameDevice(params: { did: string, name: string }): Promi
  * - {boolean} [params.source=""] - 来源
  * @param {object} [options] - 控制选项
  * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
- * @returns `Promise<MiotResult<UnionOrderResult>>`
- * 响应 `info` 数组，每项含 home_id + room_order / room_order_v2 / front_order_v2 等排序字段
+ * @returns `Promise<MiotResult<UnionOrderResult>>` 响应 `info` 数组，每项含 home_id + room_order / room_order_v2 / front_order_v2 等排序字段
  */
 export async function getUnionOrder(params: { home_id: number[], owner_uid?: number }, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<MiotResult<UnionOrderResult>> {
     return await miotPost<UnionOrderResult>('/v2/home/get_union_order', {
@@ -508,7 +507,7 @@ export async function cardScaleSet(params: { homeId: number, card_size?: number,
  * @param {object} params - 业务参数
  * - {string} params.did - 操作设备 DID
  * - {string} [params.id] - 请求序号，默认 `Math.floor(Math.random() * 100000) + 100000`
- * - {get_properties|set_properties|action|wakeup} [params.method=get_properties] - 方法（get_properties=读属性 | set_properties=写属性 | action=调动作 | wakeup=唤醒摄像头）
+ * - {get_properties|set_properties|properties_changed|action|event_occured|wakeup} [params.method=get_properties] - 方法（get_properties=读属性 | set_properties=写属性 | properties_changed=上报属性 | action=调操作动作 | event_occured=操作事件 | wakeup=唤醒摄像头）
  * - {array} [params.params] - 参数列表（属性项 {did, siid, piid, value} 或动作项 {did, siid, aiid, in}）；
  *   省略时默认探测该设备的供电开关（{did, siid:2, piid:1}，不带 value，读取当前值）
  * @param {object} [options] - 控制选项
@@ -534,7 +533,7 @@ export async function rpc(params: { did: string, id?: number, method?: string, p
  * @param {object} params - 业务参数
  * - {string} params.did - 操作设备 DID
  * - {string} [params.id] - 请求序号，默认 `Math.floor(Math.random() * 100000) + 100000`
- * - {get_properties|set_properties|action|wakeup} [params.method=get_properties] - 方法（get_properties=读属性 | set_properties=写属性 | action=调动作 | wakeup=唤醒摄像头）
+ * - {get_properties|set_properties|properties_changed|action|event_occured|wakeup} [params.method=get_properties] - 方法（get_properties=读属性 | set_properties=写属性 | properties_changed=上报属性 | action=调操作动作 | event_occured=操作事件 | wakeup=唤醒摄像头）
  * - {array} [params.params] - 参数列表（属性项 {did, siid, piid, value} 或动作项 {did, siid, aiid, in}）； 省略时默认探测该设备的供电开关（{did, siid:2, piid:1}，不带 value，读取当前值）
  * @param {object} [options] - 控制选项
  * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
@@ -557,7 +556,7 @@ export async function rpcv2(params: { did: string, id?: number, method?: string,
  * @param {object} params - 业务参数
  * - {array} params.devList - 设备列表，每项 { did, pid, ownerUid }
  * - {string} [params.id] - 请求序号，默认 `Math.floor(Math.random() * 100000) + 100000`
- * - {get_properties|set_properties|action|wakeup} [params.method=get_properties] - 方法（get_properties=读属性 | set_properties=写属性 | action=调动作 | wakeup=唤醒摄像头）
+ * - {get_properties|set_properties|properties_changed|action|event_occured|wakeup} [params.method=get_properties] - 方法（get_properties=读属性 | set_properties=写属性 | properties_changed=上报属性 | action=调操作动作 | event_occured=操作事件 | wakeup=唤醒摄像头）
  * - {array} [params.params] - 参数列表（属性项 {did, siid, piid, value} 或动作项 {did, siid, aiid, in}）； 省略时默认探测该设备的供电开关（{did, siid:2, piid:1}，不带 value，读取当前值）
  * @param {object} [options] - 控制选项
  * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）

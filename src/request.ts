@@ -447,14 +447,12 @@ export class Http {
             if (httpInflight.get(key) === resp) httpInflight.delete(key);
         };
         resp.then(cleanup, cleanup);
-
         if (useCache) resp.then((res) => {
             if (res.code >= 200 && res.code < 300) {
                 const expires = Date.now() + (options.cacheTime ?? DEFAULT_CACHE_TIME);
                 httpCache.set(key, { resp: res, expires });
             }
         }, () => {});
-
         return resp;
     }
 
@@ -513,7 +511,6 @@ export class Http {
 export const get = <T = any>(url: string, params?: Record<string, any>, options?: Omit<RequestOptions, 'method' | 'params'>) => Http.get<T>(url, params, options);
 export const post = <T = any>(url: string, data?: any, options?: Omit<RequestOptions, 'method' | 'data'>) => Http.post<T>(url, data, options);
 export const request = <T = any>(url: string, options?: RequestOptions) => Http.request<T>(url, options);
-
 
 /**
  * 解密抓包到的请求参数（rc4 / aes 通用）。
@@ -623,7 +620,6 @@ export async function miotPost<T = any>(path: string, data?: unknown, options?: 
             err.resp = resp;     // 原始响应（加密文本 + 状态码等）
             throw err;
         }
-        resp.content = content;
         return content as MiotResult<T>;
     });
 }

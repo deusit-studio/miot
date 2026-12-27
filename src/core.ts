@@ -3,13 +3,14 @@
  *
  * 对外暴露两级子 API（auth / user / homeroom / family / home / smh / device / scene /
  * notification / message / camera / share / bluetoothmesh / voicectrl / group /
- * thirdcloud / product），以及 serverUrl/sid 等派生信息。
+ * thirdcloud / product / miotspec），以及 serverUrl/sid 等派生信息。
  */
 import { resolveServer, URL_ACCOUNT, UA_APP, SDK_VERSION } from './constant';
 import type { MiCredential, MiotConfig } from './types';
 import * as authApi from './client/auth';
 import * as userApi from './client/user';
 import * as homeApi from './client/home';
+import * as miotspecApi from './client/miotspec';
 import * as homeroomApi from './client/homeroom';
 import * as deviceApi from './client/device';
 import * as smhApi from './client/smh';
@@ -33,21 +34,22 @@ export const isTauri = isBrowser && ('__TAURI_INTERNALS__' in window || '__TAURI
 // ---------------------------------------------------------------------------
 // 两级子 API 类型
 // ---------------------------------------------------------------------------
+export type HomeroomApi = typeof import('./client/homeroom');
+export type HomeApi = typeof import('./client/home');
+export type DeviceApi = typeof import('./client/device');
+export type SmhApi = typeof import('./client/smh');
+export type SceneApi = typeof import('./client/scene');
+export type MiotspecApi = typeof import('./client/miotspec');
 export type AuthApi = typeof import('./client/auth');
 export type UserApi = typeof import('./client/user');
-export type HomeroomApi = typeof import('./client/homeroom');
-export type FamilyApi = typeof import('./client/family');
-export type HomeApi = typeof import('./client/home');
-export type SmhApi = typeof import('./client/smh');
-export type DeviceApi = typeof import('./client/device');
-export type SceneApi = typeof import('./client/scene');
 export type NotificationApi = typeof import('./client/notification');
 export type MessageApi = typeof import('./client/message');
+export type FamilyApi = typeof import('./client/family');
+export type GroupApi = typeof import('./client/group');
 export type CameraApi = typeof import('./client/camera');
 export type ShareApi = typeof import('./client/share');
 export type BluetoothMeshApi = typeof import('./client/bluetoothmesh');
 export type VoiceCtrlApi = typeof import('./client/voicectrl');
-export type GroupApi = typeof import('./client/group');
 export type ThirdCloudApi = typeof import('./client/thirdcloud');
 export type ProductApi = typeof import('./client/product');
 
@@ -66,6 +68,7 @@ export class MiotClient {
     /** 两级子 API */
     readonly auth: AuthApi;
     readonly user: UserApi;
+    readonly miotspec: MiotspecApi;
     readonly home: HomeApi;
     readonly smh: SmhApi;
     readonly homeroom: HomeroomApi;
@@ -90,7 +93,7 @@ export class MiotClient {
 
         this.auth = authApi;
         this.user = userApi;
-
+        this.miotspec = miotspecApi;
         this.homeroom = homeroomApi;
         this.family = familyApi;
         this.home = homeApi;

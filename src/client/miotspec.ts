@@ -62,6 +62,21 @@ export interface MiotSpec {
 // 规格缓存与拉取
 // ---------------------------------------------------------------------------
 
+/**
+ * 读取所有的 DeviceType
+ *
+ * 端点：`https://miot-spec.org/miot-spec-v2/spec/devices`
+ *
+ * @param {object} [params] - 业务参数
+ * @param {object} [options] - 控制选项
+ * - {boolean} [options.cache=true] - 是否启用缓存（默认 true）
+ * @returns `Promise<{types: string[]}>`
+ * - {string[]} types - 设备类型，格式 `urn:miot-spec-v2:device:***`
+ */
+export async function specDevices(params = {}, options: { cache?: boolean } & Record<string, unknown> = {}): Promise<{types: string[]}> {
+    return await get<{types: string[]}>('https://miot-spec.org/miot-spec-v2/spec/devices', {}, { cache: true, ...options });
+}
+
 const specCache = new Map<string, MiotSpec>();      // model → spec
 let typeIndexLoading: Promise<Map<string, string>> | null = null;
 

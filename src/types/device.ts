@@ -1,5 +1,105 @@
 import type { DeviceType } from './home';
 
+// ---------------------------------------------------------------------------
+// /v2/device/* + /device/* 请求参数（API.md 二.2.2 / 四.2.2）
+// ---------------------------------------------------------------------------
+
+/** 设备信息参数（/v2/device/deviceinfo） */
+export interface DeviceInfoParams {
+    /** 设备 DID 数组 */
+    dids: string[];
+    /** 值格式 */
+    value_format?: number;
+    /** 拉子设备关系 */
+    get_sub_relation?: boolean;
+    /** 编辑来源 */
+    edit_from?: number;
+    /** 是否编辑态 */
+    edit?: boolean;
+    /** 场景设置 */
+    scene_setting?: boolean;
+}
+
+/** 最新固件版本参数（/v2/device/latest_ver） */
+export interface LatestVerParams {
+    /** 设备 DID */
+    did: string;
+}
+
+/** 设设备时区参数（/v2/device/set_timezone） */
+export interface SetTimezoneParams {
+    /** 设备 DID */
+    did: string;
+    /** IANA 时区（如 Asia/Shanghai，JSON 中斜杠转义 \/） */
+    timezone: string;
+    /** 是否同步推送到设备 */
+    sync_device?: boolean;
+}
+
+/** BLE/mesh 设备信息参数（/v2/device/bledevice_info） */
+export interface BleDeviceInfoParams {
+    /** 设备 DID */
+    did: string;
+    /** 设备序列号 SN */
+    sn: string;
+    /** 硬件版本/型号（如 MHCB12G） */
+    hw_ver: string;
+}
+
+/** 设备附加数据参数（/app/v2/device/get_extra_data） */
+export interface ExtraDataParams {
+    /** 设备 DID */
+    did: string;
+    /** 附加数据 key（如 ["secbind_wo_pincode"]） */
+    keys: string[];
+}
+
+/** 批量设备数据参数（/v2/device/batchgetdatas） */
+export interface BatchGetDatasParams {
+    /** 设备 DID */
+    did: string;
+    /** 属性列表 */
+    props?: unknown[];
+    /** 属性 id/型号信息 */
+    prop?: { idminfo?: string[] };
+}
+
+/** 家庭房间设备信息参数（/v2/device/get_homeroom_device_info） */
+export interface HomeRoomDeviceInfoParams {
+    /** 家庭 ID */
+    home_id: number;
+    /** 家庭 owner uid */
+    owner_uid?: number;
+}
+
+/** 保存设备设置参数（/device/setsetting） */
+export interface SetSettingParams {
+    /** 设备 DID */
+    did: string;
+    /** 设备设置（JSONObject，如 Wi-Fi/名称等） */
+    setting: Record<string, unknown>;
+}
+
+/** 读取设备设置参数（/v2/device/getsettingv2） */
+export interface GetSettingV2Params {
+    /** 设备 DID */
+    did: string;
+}
+
+/** 写属性参数（/v2/device/set_props） */
+export interface SetPropsParams {
+    /** 设备 DID */
+    did: string;
+    /** 属性映射，键为 prop.siid.piid 或 siid.piid，值为字符串化后的值 */
+    props: Record<string, number | boolean | string>;
+}
+
+/** 批量写属性参数（/v2/device/batch_set_props） */
+export interface BatchSetPropsParams {
+    /** 设备列表，每项 {did, props} */
+    devices: Array<{ did: string, props: Record<string, number | boolean | string> }>;
+}
+
 /** 应用层设备（由原始设备 DeviceInfo 映射而来） */
 export interface Device {
   /** 设备 DID（设备唯一标识） */
