@@ -24,18 +24,7 @@
 import type { MiotResult, Device, HomeInfo, DeviceInfoParams, LatestVerParams, SetTimezoneParams, BleDeviceInfoParams, ExtraDataParams, BatchGetDatasParams, HomeRoomDeviceInfoParams, SetSettingParams, GetSettingV2Params, SetPropsParams, BatchSetPropsParams } from '../types';
 import { miotPost } from '../request';
 import { getHome } from './homeroom';
-import {
-    mapMiotDeviceToDevice,
-    statePatchToMiotParams,
-    collectPropGetQueries,
-    collectDevicePropGetQueries,
-    applyPropGetResults,
-    loadSpecsFor,
-    getSpec,
-    type MiotDeviceRaw,
-    type PropGetResult,
-    type DeviceLocation,
-} from './miotspec';
+import { } from './miotspec';
 
 // ---------------------------------------------------------------------------
 // 设备列表（/home/device_list）+ 状态回填（/miotspec/prop/get）

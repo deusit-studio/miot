@@ -300,7 +300,7 @@ export async function profiles(params: { uids: number[] }, options: { cache?: bo
  *      ↓
  * ② 设备端把 bindkey 编进二维码展示（QRCameraStep / CameraBarcodeGenActivity）
  *      ↓
- * ③ 米家 APP 扫该二维码 → ScanBarcodeActivity.o0Oo0o0():
+ * ③ 米家 APP 扫该二维码
  *     内容无 mihome:// 前缀、非插件 scheme → FDDeviceApi.verifyQrcodeNew(ctx, qrContent, cb)
  *     POST /v2/home/bind_with_bindkey
  *     参数: bind_key = 扫码得到的原始字符串（原样回传，App 无本地计算）
@@ -347,8 +347,11 @@ export async function reportips(params: { ipcost: string[], net?: string, Trigge
  * 扫码绑定
  *
  * 端点：`/v2/home/bind_with_bindkey`
- * 通过接口 `/v2/user/get_bindkey` 或 `/user/get_bindkey` 获取bind_key
  * `/v2/user/get_bindkey` 签发 → 生成二维码 → `/v2/user/check_bind` 校验绑定 → `/v2/home/bind_with_bindkey` 绑定
+ * 绑定方式：
+ * - 带屏设备自行获取 Bind Key 信息，并以二维码的形式展现在屏幕上。用户使用米家 App 扫描二维码，并上报 Bind Key 信息，完成绑定；
+自带摄像头的设备通过扫描手机上展示的二维码获取 Bind Key 信息，并上报 Bind Key 信息，完成绑定。
+ * - 通过接口 `/v2/user/get_bindkey` 或 `/user/get_bindkey` 获取bind_key
  *
  * @param {object} params - 业务参数
  * - {string} params.qrcode - 二维码

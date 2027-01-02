@@ -1,4 +1,5 @@
 export * from './miot';
+export * from './miotspec';
 export * from './homeroom';
 export * from './home';
 export * from './device';

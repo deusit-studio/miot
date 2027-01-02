@@ -36,9 +36,6 @@ export type {
 } from './core';
 
 export * from './types';
-// spec 映射（设备列表 → 应用层 Device，填充 properties/state/type）
-export { loadSpecsFor, mapMiotDeviceToDevice, enrichDevice } from './client/miotspec';
-export type { MiotDeviceRaw } from './client/miotspec';
 
 // miot path 模式请求（签名 + RC4/AES 加密 + 解密）与抓包参数解密（调试页用）
 export { miotPost, miotPostPage, signMiotRequest, decryptMiotParams, parseMiotContent } from './request';

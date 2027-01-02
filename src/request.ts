@@ -429,9 +429,12 @@ export class Http {
             return Http.doRequest<T>(url, options);
         }
 
+            console.log(options)
         const key = options.cacheKey ?? httpCacheKey(url, options);
         if (useCache) {
             const hit = httpCache.get(key);
+            console.log(key)
+            console.log(hit)
             if (hit) {
                 if (Date.now() < hit.expires) return hit.resp as HttpResponse<T>;
                 httpCache.delete(key); // 已过期，视为未命中
